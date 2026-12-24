@@ -1,0 +1,23 @@
+// Avoidability audit. A bot that never attacks faces every monster (each tier), pairs, and every boss phase, with no upgrades.
+// Reports hits per attack. "Proven" = the attack was thrown and at least one full trial avoided every instance, and the bot's overall avoid rate.
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import os from 'node:os';
+import { World } from '../src/sim/world.js'; import { MON, MON_IDS } from '../src/sim/monsters.js'; import { BOSS, BOSS_IDS } from '../src/sim/bosses.js'; import { Bot } from './bot.js';
+export function trial({ ids, tier, boss, phase, seed, secs, ps, affix }) {
+  const w = new World(seed, { weapon: 'opener', hp: 1e7 }); w.scale = { hp: 1, dmg: 1, bossHp: 1 }; w.ps = ps; w.tokens = ids && ids.length > 1 ? 3 : 2; const used = {}, hits = {}; w.live = true; let lethal = 0, short = [];
+  const see = z => { const k = z.atk; if (!k || k === 'undefined') return; used[k] = (used[k] || 0) + 1; }; w.onHurt = h => { hits[h.atk] = (hits[h.atk] || 0) + 1; if (h.warn < 24) short.push([h.atk, h.warn]); };
+  if (boss) { const b = w.spawn(boss, 0, -5, { at: 1 }); b.spawnT = 1; b.noBreak = 1; if (phase) { b.phase = phase; b.trans = 1; b.hp = b.max = 1e9; b.gen = b.def.ai(b, w, 1, true); } b.hp = b.max = 1e9; } else ids.forEach((id, i) => w.spawn(id, Math.sin(i * 2) * 7, -Math.cos(i * 2) * 7, { tier, affix: i === 0 ? affix : null }));
+  const bot = new Bot('pacifist', seed); let bad = 0; const stuck = new Map();
+  for (let t = 0; t < secs * 60; t++) { w.step(bot.input(w)); for (const e of w.ev) { if (e.k === 'zone' && (e.z.dmg || e.z.body || e.z.mode)) see(e.z); else if (e.k === 'shoot' && e.q.foe) see({ atk: e.q.atk }); } w.ev.length = 0; if (!boss && w.count() < ids.length) { const id = ids[w.t % ids.length]; w.spawn(id, 8, 8, { tier }); } }
+  return { ids, tier, boss, phase, used, hits, short };
+}
+if (!isMainThread) parentPort.on('message', ([i, j]) => parentPort.postMessage([i, trial(j)]));
+else {
+  const N = +(process.argv[2] || 8), only = process.argv[3]; const jobs = [];
+  for (let s = 0; s < N; s++) { if (!only || only === 'mon') for (const id of MON_IDS) for (const tier of [1, 2, 3]) jobs.push({ ids: MON[id].pair ? [id, id] : [id], tier, seed: s * 77 + 5, secs: 45 }); if (!only || only === 'mix') for (let k = 0; k < 24; k++) { const a = MON_IDS[(k * 7 + s * 5) % 25], b = MON_IDS[(k * 3 + s * 11 + 1) % 25], c = MON_IDS[(k * 5 + s * 3 + 2) % 25]; jobs.push({ ids: [a, b, c, a], tier: 1 + (k + s) % 3, seed: s * 31 + k, secs: 45, mix: 1 }); } if (!only || only === 'boss' || BOSS[only]) for (const b of BOSS_IDS) if (!BOSS[only] || b === only) for (const ph of [0, 1, 2]) jobs.push({ boss: b, phase: ph, ps: s % 2, seed: s * 13 + 1, secs: 75 }); }
+  const out = []; let i = 0, done = 0; await new Promise(res => { for (let k = 0; k < os.cpus().length; k++) { const w = new Worker(fileURLToPath(import.meta.url)); const nx = () => i < jobs.length ? w.postMessage([i, jobs[i++]]) : w.terminate(); w.on('message', ([j, r]) => { out[j] = r; r.mix = jobs[j].mix; if (++done === jobs.length) res(); nx(); }); nx(); } });
+  const tab = {}; let U = 0, H = 0, mixU = 0, mixH = 0, sh = 0, clean = 0; for (const r of out) { const n = Object.values(r.hits).reduce((a, b) => a + b, 0); if (!n) clean++; sh += r.short.length; if (r.mix) { mixU += Object.values(r.used).reduce((a, b) => a + b, 0); mixH += n; continue; } const src = r.boss ? r.boss + ' P' + (r.phase + 1) : r.ids[0] + ' T' + r.tier; for (const k in r.used) { const q = tab[src + ' · ' + k] = tab[src + ' · ' + k] || { used: 0, hit: 0, trials: 0, clean: 0 }; q.used += r.used[k]; q.hit += r.hits[k] || 0; q.trials++; if (!r.hits[k]) q.clean++; U += r.used[k]; H += r.hits[k] || 0; } }
+  const rows = Object.entries(tab).sort((a, b) => b[1].hit / b[1].used - a[1].hit / a[1].used); const unproven = rows.filter(r => !r[1].clean);
+  console.log(`attack-contexts ${rows.length}, instances ${U}, hits ${H} (${(100 * H / U).toFixed(2)}%), trials with zero hits ${clean}/${out.length}, never-avoided contexts ${unproven.length}, hits with <0.4s warning ${sh}`); if (mixU) console.log(`mixed groups: ${mixU} threats, ${mixH} hits (${(100 * mixH / mixU).toFixed(2)}%)`);
+  console.log(rows.filter(r => r[1].hit).slice(0, 26).map(([k, q]) => `${k}: ${q.hit}/${q.used} clean ${q.clean}/${q.trials}`).join('\n')); console.log('UNPROVEN', unproven.map(r => r[0]).join('; ') || 'none');
+  fs.mkdirSync('.tmp', { recursive: true }); fs.writeFileSync('.tmp/audit.json', JSON.stringify({ rows, U, H, mixU, mixH, sh, clean, trials: out.length }));
+}
