@@ -1,0 +1,2 @@
+// Confirms docs/LEXICON.md covers every term listed in the brief. usage: node tools/lexicon.mjs brief.txt
+import fs from 'fs'; const b = fs.readFileSync(process.argv[2], 'utf8'), d = fs.readFileSync('docs/LEXICON.md', 'utf8').toLowerCase(); let n = 0; const miss = []; for (const l of b.split('\n')) if (/^\*\*Lexicon/.test(l)) for (const t of l.replace(/^\*\*[^*]*\*\*/, '').replace(/\.$/, '').split(', ')) { n++; if (!d.includes('**' + t.trim().toLowerCase() + '**')) miss.push(t.trim()); } console.log(n, 'terms,', miss.length, 'missing', miss.join('; '));

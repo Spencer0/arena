@@ -6,7 +6,7 @@ import { BOSS_POOL, FINAL, HIDDEN, BOSS } from './bosses.js';
 import { UPS, UP_IDS, MTAG, buildTags } from './upgrades.js';
 import { MOVES, MOVE_IDS } from './moves.js';
 export const WAVES = 20, OFFER = 3;
-export const TUNE = { hp0: 1.9, hpG: .075, dmg0: .4, dmgG: .009, boss: [7, 12, 17, 21], bdmg: .38, bdmgG: .03, budget0: 17, budgetG: 2.7, w: { opener: 1.17, stamp: 1.7, pen: 1, shears: 1.2, mailbag: 1.03, franker: .55, candle: .75, umbrella: 1.2 }, coat: { opener: 105, stamp: 135, pen: 105, shears: 110, mailbag: 105, franker: 65, candle: 80, umbrella: 110 } };
+export const TUNE = { hp0: 1.9, hpG: .075, dmg0: .45, dmgG: .009, boss: [7, 12, 17, 21], bdmg: .43, bdmgG: .03, budget0: 17, budgetG: 2.7, w: { opener: .82, stamp: 1.8, pen: 1.12, shears: .93, mailbag: .8, franker: .55, candle: .85, umbrella: 1.09 }, coat: { opener: 135, stamp: 142, pen: 103, shears: 110, mailbag: 104, franker: 60, candle: 70, umbrella: 116 } };
 export const WTYPE = {
   normal: { n: 'Morning Delivery', d: 'Clear the floor.' }, ambush: { n: 'Ambush', d: 'They arrive all at once, from every side.' }, duel: { n: 'Person to Person', d: 'One dangerous foe, with a badge.' },
   endure: { n: 'Rush Hour', d: 'They keep coming. Outlast the clock.' }, hunt: { n: 'Runaway Post', d: 'Catch the mail thief before it leaves for an extra reward.' }, volatile: { n: 'Mind the Contents', d: 'Everything bursts when it dies.' }, dark: { n: 'Night Shift', d: 'Two waves\u2019 worth, at a quicker pace. You are quicker too.' }, boss: { n: 'Special Delivery', d: '' }, first: { n: 'First Post', d: 'Clear the floor.' },

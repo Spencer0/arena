@@ -15,20 +15,23 @@ export const PROFILES = {
   pacifist: { react: 13, think: 2, noise: 0, lapse: 0, pad: .28, greed: 0, dodge: 1, moves: 0, draft: 'rand', pacifist: 1 },
 };
 export const SCHEMES = { gamecube: { quant: 0, aim: 0 }, gamepad: { quant: 0, aim: 0 }, keyboard: { quant: 8, aim: .1 } }; // keyboard: 8-way movement + mouse aim
+// Hazards come in many object layouts; copying them into one keeps thousands of simulated runs quick.
+class Flat { constructor(z) { this.sh = 'coxlk'.indexOf(z.sh); this.x = +z.x; this.z = +z.z; this.r = +(z.r || 0); this.r0 = +(z.r0 || 0); this.len = +(z.len || 0); this.w = +(z.w || 0); this.rot = +(z.rot || 0); this.a = +(z.a || 0); this.spin = +(z.spin || 0); this.sn = Math.sin(this.rot); this.cs = Math.cos(this.rot); this.pool = !!z.pool; this.mode = !!z.mode; } }
+function flatIn(s, x, z, pad, turn) { const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz; if (s.sh === 0) return d2 < (s.r + pad) * (s.r + pad); if (s.sh === 2) return d2 > (s.r - pad) * (s.r - pad); if (s.sh === 1) { const d = Math.sqrt(d2); return d < s.r + pad && d > s.r0 - pad; } if (s.sh === 3) { const sn = turn ? Math.sin(s.rot + turn) : s.sn, cs = turn ? Math.cos(s.rot + turn) : s.cs, f = dx * sn + dz * cs; return f > -pad && f < s.len + pad && Math.abs(dx * cs - dz * sn) < s.w / 2 + pad; } if (s.sh === 4) { const d = Math.sqrt(d2); if (d > s.r + pad) return false; if (d < pad + .05) return true; return Math.abs(wrap(Math.atan2(dx, dz) - s.rot - turn)) < s.a + Math.asin(Math.min(1, pad / d)); } return false; }
 export class Bot {
   constructor(profile, seed = 1, o = {}) { this.c = { ...PROFILES[profile], ...o }; this.rng = new Rng(seed * 7 + 3); this.scheme = SCHEMES[o.scheme || 'gamecube']; this.prev = 0; this.next = 0; this.mx = 0; this.mz = 0; this.lapse = 0; this.held = 0; this.inp = { mx: 0, mz: 0, aim: null, held: 0, pressed: 0 }; this.w = null; this.holdT = 0; }
   threats(w) {
     const c = this.c, L = []; const seen = this.seen || (this.seen = new Map()); const T = w.t; const dt = Math.max(.3, w.ets);
-    for (const z of w.zones) { if (z.dead) continue; let s = seen.get(z.uid); if (s === undefined) { s = T; seen.set(z.uid, s); } if (T - s < c.react) continue; if (!z.dmg && !z.body && !z.rail && !z.mode) continue; if (z.carry && z.t < z.warn - 30) continue; if (z.hit && !z.pool) continue; const soft = z.pool ? 1.1 : 1; L.push({ z, at: Math.max(0, z.warn - z.t) / dt, until: (z.pool ? z.warn + z.life : z.warn + z.act + 3) - z.t, w: soft * (z.pool ? 1 : Math.max(8, z.dmg)) }); }
-    for (const q of w.pr) { if (!q.foe || q.hold > 20) continue; let s = seen.get(q.uid); if (s === undefined) { s = T; seen.set(q.uid, s); } if (T - s < Math.min(12, c.react)) continue; L.push({ q, w: q.dmg }); }
-    for (const e of w.en) if (e.chg && !e.chg.done) L.push({ e, w: 14 });
+    for (const z of w.zones) { if (z.dead) continue; let s = seen.get(z.uid); if (s === undefined) { s = T; seen.set(z.uid, s); } if (T - s < c.react) continue; if (!z.dmg && !z.body && !z.rail && !z.mode) continue; if (z.carry && z.t < z.warn - 30) continue; if (z.hit && !z.pool) continue; const soft = z.pool ? 1.1 : 1; L.push({ z, f: new Flat(z), q: null, e: null, at: Math.max(0, z.warn - z.t) / dt, until: (z.pool ? z.warn + z.life : z.warn + z.act + 3) - z.t, w: soft * (z.pool ? 1 : Math.max(8, z.dmg)) }); }
+    for (const q of w.pr) { if (!q.foe || q.hold > 20) continue; let s = seen.get(q.uid); if (s === undefined) { s = T; seen.set(q.uid, s); } if (T - s < Math.min(12, c.react)) continue; L.push({ z: null, f: null, q: { x: q.x, z: q.z, vx: q.vx, vz: q.vz, r: q.r }, e: null, at: 0, until: 0, w: q.dmg }); }
+    for (const e of w.en) if (e.chg && !e.chg.done) L.push({ z: null, f: null, q: null, e, at: 0, until: 0, w: 14 });
     if (seen.size > 600) seen.clear(); return L;
   }
   // danger of being at path(t) for the next H ticks
   cost(w, L, dx, dz, sp, H, iframes) {
     const p = w.p, dt = Math.max(.3, w.ets), pad = this.c.pad; let c = 0, first = 999;
     for (const t of L) {
-      if (t.z) { const z = t.z; if (z.mode) { continue; } const a = Math.max(0, t.at), b = Math.min(H, t.until / dt); for (let k = a; k <= b; k += 5) { if (k < iframes && !z.pool) continue; let x = p.x + (dx * sp + w.tilt.x) * k, y = p.z + (dz * sp + w.tilt.z) * k; const l = len(x, y); if (l > 12.6) { x *= 12.6 / l; y *= 12.6 / l; } const oz = z.vx || z.fn || z.spin ? k * dt : 0; let zz = z; if (oz && z.spin) zz = { ...z, rot: z.rot + z.spin * oz }; if (inShape(zz, x, y, pad)) { c += t.w * (z.pool ? 1 : 1.2 + 20 / (k + 12)); if (k < first && !z.pool) first = k; if (!z.pool) break; } } }
+      if (t.f) { const f = t.f; if (f.mode) continue; const a = Math.max(0, t.at), b = Math.min(H, t.until / dt); for (let k = a; k <= b; k += 5) { if (k < iframes && !f.pool) continue; let x = p.x + (dx * sp + w.tilt.x) * k, y = p.z + (dz * sp + w.tilt.z) * k; const l = Math.sqrt(x * x + y * y); if (l > 12.6) { x *= 12.6 / l; y *= 12.6 / l; } if (flatIn(f, x, y, pad, f.spin ? f.spin * k * dt : 0)) { c += t.w * (f.pool ? 1 : 1.2 + 20 / (k + 12)); if (k < first && !f.pool) first = k; if (!f.pool) break; } } }
       else if (t.q) { const q = t.q; let hit = 0; for (let k = 0; k <= Math.min(H, 48); k += 3) { if (k < iframes) continue; const x = p.x + dx * sp * k, y = p.z + dz * sp * k; if (len(q.x + q.vx * k * dt - x, q.z + q.vz * k * dt - y) < q.r + .25 + Math.max(0, pad)) { hit = 1; if (k < first) first = k; c += t.w * (1 + 14 / (k + 8)); break; } } }
       else { const e = t.e; const ch = e.chg; for (let k = 0; k < Math.min(26, ch.d / ch.v); k += 3) { if (k < iframes) continue; const x = p.x + dx * sp * k, y = p.z + dz * sp * k; if (len(e.x + Math.sin(ch.rot) * ch.v * k - x, e.z + Math.cos(ch.rot) * ch.v * k - y) < ch.r + .3) { c += 24; if (k < first) first = k; break; } } }
     }
@@ -70,7 +73,7 @@ export class Bot {
     if (d < reach) { this.mx = this.mx * .7; this.mz *= .7; }
   }
   reach(p) { return { opener: 2.6, stamp: 2.9, pen: 3.6, shears: 2.2, mailbag: 2.8, franker: 8, candle: 6.5, umbrella: 2.9 }[p.wid]; }
-  wantDist(w, e) { if (this.c.pacifist) return 5; const p = w.p, q = this.c; let d = { opener: 1.5, stamp: 1.7, pen: 2.9, shears: 1.2, mailbag: 1.7, franker: 3.2, candle: 3.2, umbrella: 1.7 }[p.wid]; if (q.coward) d += w.t % 240 < 60 ? 0 : 6; return d; }
+  wantDist(w, e) { if (this.c.pacifist) return 5; const p = w.p, q = this.c; let d = { opener: 1.5, stamp: 1.7, pen: 2.9, shears: 1.2, mailbag: 1.7, franker: 2.4, candle: 2.4, umbrella: 1.7 }[p.wid]; if (q.coward) d += w.t % 240 < 60 ? 0 : 6; return d; }
   goal(w) { let b = null, bs = 1e9; for (const e of w.en) { if (!e.alive || e.hidden || e.def.part && w.en.some(q => q.boss && !q.def.part && !q.hidden && !q.armored) && e.id !== 'mine') continue; let s = dist(e, w.p) - (e.def.prio || 0) * (this.c.react < 20 ? 1.4 : .3); if (e.armored) s += 30; if (e.shieldBy) s += 3; if (e.thief) s -= 4; if (s < bs) { bs = s; b = e; } } return b; }
   useful(w, p, m, D, danger, d, e) {
     const id = m.id, low = p.hp < p.max * .5, hot = danger < 16, calm = danger > 22, near = w.near(p, 3).length;

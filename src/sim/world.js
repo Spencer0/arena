@@ -119,7 +119,7 @@ export class World {
     const p = this.p, s = e.st, h = o.h || 0; let d = o.dmg;
     if (e.armored) { this.emit('block', { e }); if (o.src === 'atk') p.hitC = true; d *= .12; if (e.def.proxy) { return this.hurtE(e.own, d, { ...o, el: null }); } return this.hurtE(e, d, o); }
     if (e.def.proxy) { e.flash = 5; if (e.own.hidden || !e.own.alive) return 0; if (e.own.armored) { e.own.armored = false; const r = this.hit(e.own, { ...o, dmg: d * e.def.proxy, at: e }); e.own.armored = true; return r; } return this.hit(e.own, { ...o, dmg: d * e.def.proxy, at: e }); }
-    if (o.src !== 'status' && o.src !== 'foe') { d *= p.dmgMul(e, o); if (o.src === 'atk') { d *= this.wm; if (p.wid === 'franker' || p.wid === 'candle') d *= len(e.x - p.x, e.z - p.z) - e.r < 4 ? 1.25 : .6; } }
+    if (o.src !== 'status' && o.src !== 'foe') { d *= p.dmgMul(e, o); if (o.src === 'atk') { d *= this.wm; if (p.wid === 'franker' || p.wid === 'candle') d *= len(e.x - p.x, e.z - p.z) - e.r < 3 ? 1.25 : .5; } }
     if (e.guard && (o.src === 'atk' || o.src === 'proj' || o.src === 'move') && h < 2) { const a = Math.atan2((o.fx ?? p.x) - e.x, (o.fz ?? p.z) - e.z); if (Math.abs(wrap(a - e.face)) < e.guard) { this.emit('block', { e }); e.poise -= (o.dmg || 0) * .5; return this.hurtE(e, d * .12, o); } }
     if (e.shieldBy && e.shieldBy.alive && h < 2 && o.src !== 'status') { d *= .25; this.emit('block', { e }); }
     if (e.plates > 0 && o.src !== 'status') { if (h >= 1) { e.plates--; this.emit('plate', { e }); } d *= .4; }
