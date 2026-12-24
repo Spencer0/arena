@@ -10,7 +10,7 @@ const five = x => Math.round(x / 5) * 5; export const MOVE_COST = (k, s) => five
 // Benefits: more than you can wear at once. Seniority is the cap; changing your mind is free.
 export const BENEFITS = {
   hp: { n: 'Stouter Coat', d: '+8 health.', max: 3, pt: 1 }, shield: { n: 'Parcel Paper', d: 'Start each run wrapped: the first hit is stopped.', max: 1, pt: 2 }, reroll: { n: 'Second Look', d: '+1 reroll a run.', max: 2, pt: 1 }, banish: { n: 'Dead File', d: '+1 banish a run.', max: 2, pt: 1 },
-  spd: { n: 'Resoled Boots', d: 'Move 3% faster.', max: 2, pt: 1 }, lives: { n: 'Return Address', d: 'Once a run, get up again with two fifths of your health.', max: 1, pt: 3 }, start: { n: 'Own Choice', d: 'Pick the move you start each run with.', max: 1, pt: 1 },
+  spd: { n: 'Resoled Boots', d: 'Move 3% faster.', max: 2, pt: 1 }, lives: { n: 'Return Address', d: 'Once a run, get up again with a quarter of your health.', max: 1, pt: 3 }, start: { n: 'Own Choice', d: 'Pick the move you start each run with.', max: 1, pt: 1 },
 };
 export const SENIOR_MAX = 6, SENIOR_COST = [25, 45, 90, 200, 380, 640];
 export const LADDER = [

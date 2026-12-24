@@ -33,9 +33,9 @@ export class Player {
   cycle() { const l = this.w.near(this, 14).sort((a, b) => a.uid - b.uid); if (!l.length) return; const i = l.indexOf(this.lock); this.lock = i < 0 ? l[0] : i === l.length - 1 ? null : l[i + 1]; this.w.emit('lock', { e: this.lock }); }
   // soft targeting: main stick or mouse decides, proximity breaks ties
   pick(range = 6, base) {
-    const w = this.w, i = this.inp; let dir = base ?? (i.aim ?? (len(i.mx, i.mz) > .3 ? Math.atan2(i.mx, i.mz) : this.face)); const mouse = i.aim != null; const wid = mouse ? .5 : .7 + .75 * this.assist;
+    const w = this.w, i = this.inp; let dir = base ?? (i.aim ?? (len(i.mx, i.mz) > .3 ? Math.atan2(i.mx, i.mz) : this.face)); const mouse = i.aim != null; const wid = mouse ? .55 + .35 * this.assist : .7 + .75 * this.assist;
     if (this.lock && this.lock.alive && !this.lock.hidden && !mouse) return { a: angTo(this, this.lock), e: this.lock };
-    let b = null, bs = 1e9; for (const e of w.en) { if (!e.alive || e.hidden || e.spawnT > 0) continue; const d = dist(this, e) - e.r; if (d > range) continue; const da = Math.abs(wrap(angTo(this, e) - dir)); const close = d < 1.2 && !mouse ? 1.6 : 0; if (da > wid + close) continue; const s = d * .55 + da * (mouse ? 7 : 3.2) - (e.def.prio || 0) * .2; if (s < bs) { bs = s; b = e; } }
+    let b = null, bs = 1e9; for (const e of w.en) { if (!e.alive || e.hidden || e.spawnT > 0) continue; const d = dist(this, e) - e.r; if (d > range) continue; const da = Math.abs(wrap(angTo(this, e) - dir)); const close = d < 1.2 ? (mouse ? .7 : 1.6) : 0; if (da > wid + close) continue; const s = d * .55 + da * (mouse ? 7 : 3.2) - (e.def.prio || 0) * .2; if (s < bs) { bs = s; b = e; } }
     if (!b && !mouse) b = w.nearest(this, range >= 8 ? range : 2.4); // running away and firing still means 'at them'
     if (!b) return { a: dir, e: null };
     const a = angTo(this, b); return { a: mouse ? dir + clamp(wrap(a - dir), -.22 * this.assist, .22 * this.assist) : a, e: b };
@@ -63,7 +63,7 @@ export class Player {
     d = Math.max(1, Math.round(d)); this.hp -= d; w.stats.taken += d; const nm = o.atk || '?'; w.stats.hitsBy[nm] = (w.stats.hitsBy[nm] || 0) + 1; if (this.claimT > 0) this.claim += d;
     this.lastHit = { atk: nm, own: o.own?.def?.n || o.src?.def?.n || null, id: o.own?.id, d, warn: o.warn || 0, t: w.t, x: this.x, z: this.z };
     if (w.onHurt) w.onHurt(this.lastHit); w.stats.nohit = false; this.combo = 0;
-    if (this.hp <= 0) { if (this.lives > 0) { this.lives--; this.hp = this.max * .4; this.hurtInv = 110; w.emit('revive', { x: this.x, z: this.z, p: 1 }); w.blast(this.x, this.z, 6, { dmg: 40, h: 2, k: .4, src: 'env' }); this.pose('hurt', 20); return d; } this.hp = 0; this.state = 'dead'; this.t = 0; this.pose('die', 60); w.emit('death', { hit: this.lastHit }); w.dead = true; return d; }
+    if (this.hp <= 0) { if (this.lives > 0) { this.lives--; this.hp = this.max * (this.up.second_wind ? .45 : .25); this.hurtInv = 110; w.emit('revive', { x: this.x, z: this.z, p: 1 }); w.blast(this.x, this.z, 6, { dmg: 40, h: 2, k: .4, src: 'env' }); this.pose('hurt', 20); return d; } this.hp = 0; this.state = 'dead'; this.t = 0; this.pose('die', 60); w.emit('death', { hit: this.lastHit }); w.dead = true; return d; }
     this.hurtInv = o.soft ? 30 : 48; w.emit('hurt', { d, x: o.x, z: o.z, atk: nm });
     if (!o.soft && this.armorT <= 0 && !(heavy && d < 14)) { this.state = 'hurt'; this.t = 0; this.hurtD = d > 20 ? 20 : 12; this.pose('hurt', this.hurtD); const a = Math.atan2(this.x - (o.x ?? this.x), this.z - (o.z ?? this.z)); const k = Math.min(.26, .1 + d * .006) * (o.k || 1); this.vx = Math.sin(a) * k; this.vz = Math.cos(a) * k; w.freeze = Math.max(w.freeze, 4); this.mom *= .4; this.cur = null; }
     this.fire('hurt', o.own, d); return d;

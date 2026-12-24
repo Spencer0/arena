@@ -7,7 +7,7 @@ import { BOSS_POOL, FINAL, HIDDEN, BOSS } from './bosses.js';
 import { UPS, UP_IDS, MTAG, buildTags } from './upgrades.js';
 import { MOVES, MOVE_IDS } from './moves.js';
 export const WAVES = 20, OFFER = 3;
-export const TUNE = { hp0: 2.1, hpG: .09, dmg0: .435, dmgG: .0032, boss: [8.4, 14.4, 19.2, 31], bdmg: .408, bdmgG: .002, budget0: 18.5, budgetG: 2.7, w: { opener: .71, stamp: 1.77, pen: 1.22, shears: .82, mailbag: .73, franker: .565, candle: .89, umbrella: 1.09 }, coat: { opener: 156, stamp: 152, pen: 93, shears: 122, mailbag: 118, franker: 57, candle: 73, umbrella: 122 } };
+export const TUNE = { hp0: 2.1, hpG: .09, dmg0: .458, dmgG: .0032, boss: [8.4, 14.4, 19.2, 31], bdmg: .432, bdmgG: .002, budget0: 18.5, budgetG: 2.7, w: { opener: .71, stamp: 1.77, pen: 1.22, shears: .82, mailbag: .73, franker: .565, candle: .89, umbrella: 1.09 }, coat: { opener: 156, stamp: 152, pen: 93, shears: 122, mailbag: 118, franker: 57, candle: 73, umbrella: 122 } };
 export const WTYPE = {
   normal: { n: 'Morning Delivery', d: 'Clear the floor.' }, ambush: { n: 'Ambush', d: 'They arrive all at once, from every side.' }, duel: { n: 'Person to Person', d: 'One dangerous foe, with a badge.' },
   endure: { n: 'Rush Hour', d: 'They keep coming. Outlast the clock.' }, hunt: { n: 'Runaway Post', d: 'Catch the mail thief before it leaves for an extra reward.' }, volatile: { n: 'Mind the Contents', d: 'Everything bursts when it dies.' }, dark: { n: 'Night Shift', d: 'Two waves\u2019 worth, at a quicker pace. You are quicker too.' }, boss: { n: 'Special Delivery', d: '' }, first: { n: 'First Post', d: 'Clear the floor.' },
@@ -64,7 +64,7 @@ export class Run {
   }
   addStats() { const s = this.w.stats, t = this.total; for (const k of ['kills', 'perfect', 'dealt', 'taken']) t[k] += s[k]; t.parry += s.parry || 0; t.best = Math.max(t.best, s.best); for (const g of ['moveDmg', 'reacts']) for (const k in s[g]) t[g][k] = (t[g][k] || 0) + s[g][k]; }
   endWave() {
-    const w = this.w, p = w.p; this.addStats(); p.fire('waveend'); let e = 3 + this.wave; if (w.stats.nohit) e += 3; if (this.boss) { e += 14 + this.wave; p.heal(p.max * (this.heat >= 6 ? .3 : .5), "Boss"); if (this.o.onBoss) this.o.onBoss(this.boss.id); } if (this.priority) e += 6; this.earned += e; this.log.push({ w: this.wave, type: this.type, t: w.t, taken: w.stats.taken });
+    const w = this.w, p = w.p; this.addStats(); p.fire('waveend'); let e = 3 + this.wave; if (w.stats.nohit) { e += 3; p.heal(p.max * .08, 'Clean wave'); } if (this.boss) { e += 14 + this.wave; p.heal(p.max * (this.heat >= 6 ? .3 : .5), "Boss"); if (this.o.onBoss) this.o.onBoss(this.boss.id); } if (this.priority) e += 6; this.earned += e; this.log.push({ w: this.wave, type: this.type, t: w.t, taken: w.stats.taken });
     this.keep = p.save(); this.p = p; if (this.wave >= WAVES) { this.state = 'won'; this.finish(true); return; }
     this.rng = new Rng((this.seed ^ 0x9e37) + this.wave * 7919); this.big = (!!this.boss) || this.priority || this.bonus; this.priority = false; this.bonus = 0; this.state = 'offer'; this.makeOffer();
   }
