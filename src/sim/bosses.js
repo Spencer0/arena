@@ -8,7 +8,7 @@ function* to(e, w, x, z, v = .16, max = 90) { let t = 0; e.lookAt = .5; while (t
 const ring = (w, e, n, o) => { for (let i = 0; i < n; i++) w.shoot(e, { ...o, a: (o.a0 || 0) + i * TAU / n }); };
 function* open(e, w, t, an = 'tired') { stop(e); e.open = 1; w.pose(e, an, t); w.emit('opening', { e, t }); yield t; e.open = 0; w.pose(e, 'idle', 1e9); }
 function* phaseIn(e, w) { stop(e); w.pose(e, 'roar', 64); yield 64; }
-const bag = (e, w, list) => { const l = list.filter(x => x[2] !== false && x[0] !== e.last); const p = w.rng.weighted(l, x => x[1]); e.last = p[0]; return p[0]; };
+const bag = (e, w, list) => { if (w.force && list.some(x => x[0] === w.force)) { w.bagKey = e.last = w.force; return w.force; } const l = list.filter(x => x[2] !== false && x[0] !== e.last); const p = w.rng.weighted(l, x => x[1]); e.last = p[0]; w.bagKey = p[0]; return p[0]; };
 const B = o => ({ hp: 1000, r: 1.1, poise: 170, mass: 99, th: 0, soft: 0, turn: .06, spd: 2.6, ...o });
 
 export const BOSS = {
@@ -66,7 +66,7 @@ export const BOSS = {
         e.out = 0; e.inv = 0; e.hidden = 0; e.lookAt = .4; w.emit('steamstop', { e }); yield* open(e, w, hit ? 60 : 130);
         for (let i = 0; i < 2 + e.phase; i++) { const m = bag(e, w, [['steam', 3], ['coal', 3], ['ram', 2], ['post', 2, w.ps]]);
           if (m === 'steam') yield* strike(e, w, 'Vent steam', 'spin', 46, [{ sh: 'k', r: 6, a: .5, dmg: 15, rot: e.face + PI / 2 }, { sh: 'k', r: 6, a: .5, dmg: 15, rot: e.face - PI / 2 }, ...(e.phase ? [{ sh: 'k', r: 6, a: .5, dmg: 15, rot: e.face, warn: 80, late: 34 }] : [])], 44);
-          else if (m === 'coal') { w.pose(e, 'spit', 40); w.tell(e, 'Hot coal', 40); yield 40; for (let j = 0; j < 3; j++) { ring(w, e, 10 + e.phase * 3, { a0: j * .16, v: .13, dmg: 11, r: .33, skin: 'coal', atk: 'Hot coal' }); yield 22; } yield 50; }
+          else if (m === 'coal') { w.pose(e, 'spit', 40); w.tell(e, 'Hot coal', 40); yield 40; for (let j = 0; j < 3; j++) { ring(w, e, 10 + e.phase * 3, { a0: j * .16, v: .125, dmg: 10, r: .33, hold: 14, skin: 'coal', atk: 'Hot coal' }); yield 22; } yield 50; }
           else if (m === 'post') { w.tell(e, 'Postscript', 60); for (let j = 0; j < 4; j++) { w.zone({ own: e, tied: false, atk: 'Postscript', sh: 'o', x: e.x, z: e.z, r0: 1.5 + j * 2.4, r: 3.4 + j * 2.4, warn: 50 + j * 16, dmg: 14 }); } yield 120; }
           else yield* charge(e, w, 'Shunt', 8, 2.6, 18, 50, 60, { v: .34 }); }
       } } }),

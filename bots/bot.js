@@ -70,7 +70,7 @@ export class Bot {
     if (d < reach) { this.mx = this.mx * .7; this.mz *= .7; }
   }
   reach(p) { return { opener: 2.6, stamp: 2.9, pen: 3.6, shears: 2.2, mailbag: 2.8, franker: 8, candle: 6.5, umbrella: 2.9 }[p.wid]; }
-  wantDist(w, e) { if (this.c.pacifist) return 5; const p = w.p, q = this.c; let d = { opener: 1.5, stamp: 1.7, pen: 2.9, shears: 1.2, mailbag: 1.7, franker: 5, candle: 4, umbrella: 1.7 }[p.wid]; if (q.coward) d += w.t % 240 < 60 ? 0 : 6; return d; }
+  wantDist(w, e) { if (this.c.pacifist) return 5; const p = w.p, q = this.c; let d = { opener: 1.5, stamp: 1.7, pen: 2.9, shears: 1.2, mailbag: 1.7, franker: 3.2, candle: 3.2, umbrella: 1.7 }[p.wid]; if (q.coward) d += w.t % 240 < 60 ? 0 : 6; return d; }
   goal(w) { let b = null, bs = 1e9; for (const e of w.en) { if (!e.alive || e.hidden || e.def.part && w.en.some(q => q.boss && !q.def.part && !q.hidden && !q.armored) && e.id !== 'mine') continue; let s = dist(e, w.p) - (e.def.prio || 0) * (this.c.react < 20 ? 1.4 : .3); if (e.armored) s += 30; if (e.shieldBy) s += 3; if (e.thief) s -= 4; if (s < bs) { bs = s; b = e; } } return b; }
   useful(w, p, m, D, danger, d, e) {
     const id = m.id, low = p.hp < p.max * .5, hot = danger < 16, calm = danger > 22, near = w.near(p, 3).length;

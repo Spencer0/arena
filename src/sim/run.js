@@ -6,7 +6,7 @@ import { BOSS_POOL, FINAL, HIDDEN, BOSS } from './bosses.js';
 import { UPS, UP_IDS, MTAG, buildTags } from './upgrades.js';
 import { MOVES, MOVE_IDS } from './moves.js';
 export const WAVES = 20, OFFER = 3;
-export const TUNE = { hp0: 1.6, hpG: .06, dmg0: .72, dmgG: .012, boss: [4.6, 8, 11.5, 14.5], bdmg: .75, bdmgG: .05, budget0: 11, budgetG: 2.1 };
+export const TUNE = { hp0: 1.9, hpG: .075, dmg0: .4, dmgG: .009, boss: [7, 12, 17, 21], bdmg: .38, bdmgG: .03, budget0: 17, budgetG: 2.7, w: { opener: 1.05, stamp: 1.6, pen: 1, shears: 1.15, mailbag: 1, franker: .55, candle: .72, umbrella: 1.2 } };
 export const WTYPE = {
   normal: { n: 'Morning Delivery', d: 'Clear the floor.' }, ambush: { n: 'Ambush', d: 'They arrive all at once, from every side.' }, duel: { n: 'Person to Person', d: 'One dangerous foe, with a badge.' },
   endure: { n: 'Rush Hour', d: 'They keep coming. Outlast the clock.' }, hunt: { n: 'Runaway Post', d: 'Catch the mail thief before it leaves for an extra reward.' }, volatile: { n: 'Mind the Contents', d: 'Everything bursts when it dies.' }, dark: { n: 'Night Shift', d: 'Two waves\u2019 worth, at a quicker pace. You are quicker too.' }, boss: { n: 'Special Delivery', d: '' }, first: { n: 'First Post', d: 'Clear the floor.' },
@@ -28,15 +28,15 @@ export class Run {
     const pick = []; const fresh = av.filter(m => intro[m] >= w - 1 && intro[m] > 1); if (fresh.length) pick.push(this.rng.pick(fresh)); let g = 0; while (pick.length < n && g++ < 60) { const c = this.rng.weighted(av, m => (recent.includes(m) ? .35 : 1) * (.6 + intro[m] / 14)); if (!pick.includes(c)) pick.push(c); }
     if (!pick.some(m => MON[m].th <= 2)) pick.push('lickflap'); this.recent = pick; const L = []; let sup = 0;
     while (B > 0) { const c = this.rng.pick(pick), d = MON[c]; if (d.prio >= 3) { if (sup >= 2) { B -= .5; continue; } sup++; } if (d.pair) { L.push(this.mk(c, w), this.mk(c, w)); B -= d.th * 2; } else { L.push(this.mk(c, w)); B -= d.th; } }
-    const el = w < 4 ? 0 : clamp((w - 3) * .035 + (this.heat >= 2 ? .12 : 0), 0, .4); for (const s of L) if (this.rng.chance(el)) s.affix = this.affix(w); return L;
+    const el = w < 4 ? 0 : clamp((w - 3) * .035 + (this.heat >= 2 ? .12 : 0), 0, .4); for (const s of L) if (this.rng.chance(el)) s.affix = this.affix(w); if (this.heat >= 9) for (const s of L) if (s.affix) { let g = 0; do s.affix2 = this.affix(w); while (s.affix2 === s.affix && g++ < 9); } return L;
   }
   affix(w) { return this.rng.pick(w < 9 ? ['express', 'oversize', 'cod'] : ['express', 'oversize', 'cod', 'registered', 'perfumed', 'insured']); }
   mk(id, w) { return { id, tier: this.tierFor(w), affix: null }; }
   startWave() {
     const w = ++this.wave, type = this.types[w - 1]; const world = this.w = new World((this.seed + w * 104729) >>> 0, { weapon: this.weapon, keep: this.keep, hp: 100 + (this.pk.hp || 0), heat: this.heat, live: this.o.live, dmgIn: this.o.dmgIn, assist: this.o.assist });
-    const p = world.p; if (!this.keep) { this.boot(p); } world.moveType = m => MOVES[m]?.t; world.scale = { hp: (TUNE.hp0 + TUNE.hpG * (w - 1)), dmg: (TUNE.dmg0 + TUNE.dmgG * (w - 1)) }; world.tokens = 2 + (w >= 7) + (w >= 13) + (w >= 17) + (this.heat >= 3 ? 1 : 0); world.stats.nohit = true;
+    const p = world.p; if (!this.keep) { this.boot(p); } world.moveType = m => MOVES[m]?.t; world.scale = { hp: (TUNE.hp0 + TUNE.hpG * (w - 1)), dmg: (TUNE.dmg0 + TUNE.dmgG * (w - 1)) }; world.wm = TUNE.w[this.weapon]; world.tokens = 2 + (w >= 7) + (w >= 13) + (w >= 17) + (this.heat >= 3 ? 1 : 0); world.stats.nohit = true;
     this.type = type; this.state = 'fight'; this.over = 0; this.queue = []; this.maxOn = 5 + Math.floor(w / 5); this.gap = 0; this.clock = 0; this.t0 = 0;
-    if (type === 'boss') { const i = w / 5 - 1, id = this.bosses[i]; world.scale.bossHp = TUNE.boss[i] * (this.o.bossHpM || 1); world.scale.dmg = TUNE.bdmg + i * TUNE.bdmgG; world.ps = this.heat >= 4 || (this.o.met?.[id] || 0) >= 2; const b = world.spawn(id, 0, -5, { at: 1, tier: 1 }); this.boss = b; b.spawnT = this.o.introSeen?.[id] ? 60 : 110; world.emit('boss', { e: b, seen: !!this.o.introSeen?.[id] }); if (this.heat >= 6) world.heatAdds = 1; }
+    if (type === 'boss') { const i = w / 5 - 1, id = this.bosses[i]; world.scale.bossHp = TUNE.boss[i] * (this.o.bossHpM || 1); world.scale.dmg = TUNE.bdmg + i * TUNE.bdmgG; world.ps = this.heat >= 4 || (this.o.met?.[id] || 0) >= 2; const b = world.spawn(id, 0, -5, { at: 1, tier: 1 }); this.boss = b; if (this.heat >= 10 && !b.phase) { b.phase = 1; b.trans = 1; b.hp = b.max * .66; } b.spawnT = this.o.introSeen?.[id] ? 60 : 110; world.emit('boss', { e: b, seen: !!this.o.introSeen?.[id] }); if (this.heat >= 6) world.heatAdds = 1; }
     else { this.boss = null; const L = this.compose(w, type);
       if (type === 'duel') { const heavy = this.rng.pick(MON_IDS.filter(m => MON[m].th >= 3 && !MON[m].pair && m !== 'secretary' && m !== 'sealbearer')); this.queue = [{ id: heavy, tier: Math.min(3, this.tierFor(w) + 1), affix: this.affix(12), hpM: 2.6 }]; if (w > 9) this.queue.push({ id: this.rng.pick(['signet', 'nib', 'quillback', 'jack']), tier: this.tierFor(w), affix: null, hpM: 1.6 }); }
       else this.queue = L;
@@ -64,7 +64,7 @@ export class Run {
   endWave() {
     const w = this.w, p = w.p; this.addStats(); p.fire('waveend'); let e = 3 + this.wave; if (w.stats.nohit) e += 3; if (this.boss) { e += 14 + this.wave; p.heal(p.max * (this.heat >= 6 ? .3 : .5), "Boss"); if (this.o.onBoss) this.o.onBoss(this.boss.id); } if (this.priority) e += 6; this.earned += e; this.log.push({ w: this.wave, type: this.type, t: w.t, taken: w.stats.taken });
     this.keep = p.save(); this.p = p; if (this.wave >= WAVES) { this.state = 'won'; this.finish(true); return; }
-    this.big = (!!this.boss) || this.priority || this.bonus; this.priority = false; this.bonus = 0; this.state = 'offer'; this.makeOffer();
+    this.rng = new Rng((this.seed ^ 0x9e37) + this.wave * 7919); this.big = (!!this.boss) || this.priority || this.bonus; this.priority = false; this.bonus = 0; this.state = 'offer'; this.makeOffer();
   }
   finish(won) { if (!won) this.addStats(); this.earned += won ? 60 + this.heat * 10 : 4; this.won = won; }
   // ───────── offers
@@ -87,6 +87,8 @@ export class Run {
     for (const o of out) { o.syn = o.kind === 'mod' ? [MOVES[o.move].n] : this.synNames(p, o.kind === 'move' ? MTAG[o.id] : o.tags); }
     this.offer = r.shuffle(out); return this.offer;
   }
+  // pick an interrupted run back up at the offer that followed its last finished wave
+  restore() { this.w = new World(this.seed, { weapon: this.weapon, keep: this.keep }); this.p = this.w.p; this.picked = this.o.save.picked || []; const s = this.o.save; if (s.pending) { this.big = s.big; this.state = 'offer'; this.makeOffer(); } else this.state = 'ready'; }
   synNames(p, tg) { const l = []; if (!tg) return l; for (const m of p.moves) if (m && MTAG[m.id].some(t => tg.includes(t))) l.push(MOVES[m.id].n); for (const id in p.up) if (l.length < 3 && UPS[id].tags.some(t => tg.includes(t))) l.push(UPS[id].n); return l.slice(0, 3); }
   reroll() { if (this.rerolls <= 0) return false; this.rerolls--; this.makeOffer(true); return true; }
   banish(i) { if (this.banishes <= 0 || !this.offer[i] || this.offer[i].kind === 'heal') return false; this.banishes--; this.banned.push(this.offer[i].id); const o = this.offer; const keep = o.filter((_, k) => k !== i); this.makeOffer(true); const f = this.offer.find(x => !keep.some(k => k.id === x.id)); this.offer = keep; if (f) this.offer.splice(i, 0, f); return true; }
@@ -99,6 +101,6 @@ export class Run {
     this.picked.push(o.id); this.keep = p.save(); this.offered = null; this.state = 'ready'; return true;
   }
   skip() { this.earned += 4; this.state = 'ready'; }
-  save() { return { v: 1, seed: this.seed, weapon: this.weapon, heat: this.heat, wave: this.wave, keep: this.keep, rerolls: this.rerolls, banishes: this.banishes, banned: this.banned, held: this.held, pity: this.pity, earned: this.earned, total: this.total, bosses: this.bosses, types: this.types, time: this.time, log: this.log }; }
+  save() { return { v: 1, pending: this.state === 'offer', big: this.big, picked: this.picked || [], seed: this.seed, weapon: this.weapon, heat: this.heat, wave: this.wave, keep: this.keep, rerolls: this.rerolls, banishes: this.banishes, banned: this.banned, held: this.held, pity: this.pity, earned: this.earned, total: this.total, bosses: this.bosses, types: this.types, time: this.time, log: this.log }; }
 }
 function* thiefAI(e, w) { e.lookAt = 0; for (;;) { const a = Math.atan2(e.x - w.p.x, e.z - w.p.z); const edge = Math.hypot(e.x, e.z) > R - 2.2; const g = edge ? Math.atan2(-e.x, -e.z) + (e.uid & 1 ? 1 : -1) : a + Math.sin(w.t * .03) * .7; e.face = g; e.mvx = Math.sin(g) * .085; e.mvz = Math.cos(g) * .085; if (e.an !== 'walk') w.pose(e, 'walk', 1e9); yield 6; } }

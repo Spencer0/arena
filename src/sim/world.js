@@ -16,7 +16,7 @@ export class World {
     this.rng = new Rng(seed); this.t = 0; this.ev = []; this.live = !!o.live;
     this.en = []; this.pr = []; this.zones = []; this.fz = []; this.objs = []; this.later = [];
     this.freeze = 0; this.slowT = 0; this.ets = 1; this.tokens = 2; this.tokUse = 0; this.tick2 = 0;
-    this.heat = o.heat || 0; this.tierUp = 0; this.dmgIn = o.dmgIn ?? 1; this.rules = {};
+    this.heat = o.heat || 0; this.wm = 1;  this.tierUp = 0; this.dmgIn = o.dmgIn ?? 1; this.rules = {};
     this.stats = { hits: 0, dealt: 0, taken: 0, kills: 0, perfect: 0, reacts: {}, moveDmg: {}, src: {}, combo: 0, best: 0, hitsBy: {} };
     this.tilt = { x: 0, z: 0 }; this.words = null; this.rails = [];
     this.p = new Player(this, o);
@@ -47,9 +47,9 @@ export class World {
     const l = len(x, z), m = R - d.r; if (l > m && !o.out) { x *= m / l; z *= m / l; }
     const e = { uid: uid++, id, def: d, tier: clamp((o.tier || 1), 1, 3), x, z, px: x, pz: z, vx: 0, vz: 0, mvx: 0, mvz: 0, face: Math.atan2(this.p.x - x, this.p.z - z), r: d.r,
       hp: 0, max: 0, poise: d.poise, pmax: d.poise, st: {}, wait: 0, alive: true, deadT: 0, an: 'idle', at: 0, ad: 1, stun: 0, air: 0, spawnT: o.instant ? 0 : 42, inv: 0, res: 0, spd: d.spd || 3,
-      cancel: 0, tok: 0, boss: !!BOSS[id], affix: o.affix || null, minor: !!o.minor, mass: d.mass || 1, own: o.own || null, data: {}, flash: 0, cd: {}, phase: 0, fly: !!d.fly, dmgM: s.dmg, turn: d.turn || .09 };
+      cancel: 0, tok: 0, boss: !!BOSS[id], affix: o.affix || null, affix2: o.affix2 || null, minor: !!o.minor, mass: d.mass || 1, own: o.own || null, data: {}, flash: 0, cd: {}, phase: 0, fly: !!d.fly, dmgM: s.dmg, turn: d.turn || .09 };
     e.max = e.hp = Math.round(d.hp * (o.hpM || 1) * (e.boss ? (s.bossHp || 1) : s.hp * (1 + .22 * (e.tier - 1))));
-    if (o.affix) AFFIX[o.affix]?.init?.(this, e);
+    for (const a of [o.affix, o.affix2]) if (a) AFFIX[a]?.init?.(this, e);
     if (o.data) Object.assign(e.data, o.data);
     if (d.init) d.init(e, this);
     e.gen = d.ai(e, this, e.tier); this.en.push(e);
@@ -77,7 +77,7 @@ export class World {
     if (s.haste > 0) { s.haste -= dt; slow *= 1.3; }
     if (s.tied > 0) s.tied -= dt; if (s.stampT > 0) { s.stampT -= dt; if (s.stampT <= 0) s.stamp = 0; }
     if (s.burn > 0) { const b = Math.floor(s.burn / 20); s.burn -= dt; if (Math.floor(s.burn / 20) !== b) { this.hit(e, { dmg: 2.4 * (this.p.up.kindling ? 1.7 : 1) * (s.candle ? 1.4 : 1), src: 'status', dot: 1 }); if (s.candle) for (const o of this.near(e, 2.6)) if (o !== e && !(o.st.burn > 0)) this.apply(o, 'fire', 120); } if (s.burn <= 0) s.candle = 0; if (!e.alive) return; }
-    if (e.affix) AFFIX[e.affix]?.tick?.(this, e, dt); if (e.def.tick) e.def.tick(e, this, dt);
+    if (e.affix) AFFIX[e.affix]?.tick?.(this, e, dt); if (e.affix2) AFFIX[e.affix2]?.tick?.(this, e, dt); if (e.def.tick) e.def.tick(e, this, dt);
     e.poise = Math.min(e.pmax, e.poise + dt * e.pmax / 600);
     // physical impulses decay independently of steering
     e.x += (e.vx + 0) * dt; e.z += e.vz * dt; const imp = len(e.vx, e.vz); e.vx *= 1 - .13 * dt; e.vz *= 1 - .13 * dt;
@@ -119,10 +119,10 @@ export class World {
     const p = this.p, s = e.st, h = o.h || 0; let d = o.dmg;
     if (e.armored) { this.emit('block', { e }); if (o.src === 'atk') p.hitC = true; d *= .12; if (e.def.proxy) { return this.hurtE(e.own, d, { ...o, el: null }); } return this.hurtE(e, d, o); }
     if (e.def.proxy) { e.flash = 5; if (e.own.hidden || !e.own.alive) return 0; if (e.own.armored) { e.own.armored = false; const r = this.hit(e.own, { ...o, dmg: d * e.def.proxy, at: e }); e.own.armored = true; return r; } return this.hit(e.own, { ...o, dmg: d * e.def.proxy, at: e }); }
-    if (o.src !== 'status' && o.src !== 'foe') d *= p.dmgMul(e, o);
+    if (o.src !== 'status' && o.src !== 'foe') { d *= p.dmgMul(e, o); if (o.src === 'atk') { d *= this.wm; if (p.wid === 'franker' || p.wid === 'candle') d *= len(e.x - p.x, e.z - p.z) - e.r < 4 ? 1.25 : .6; } }
     if (e.guard && (o.src === 'atk' || o.src === 'proj' || o.src === 'move') && h < 2) { const a = Math.atan2((o.fx ?? p.x) - e.x, (o.fz ?? p.z) - e.z); if (Math.abs(wrap(a - e.face)) < e.guard) { this.emit('block', { e }); e.poise -= (o.dmg || 0) * .5; return this.hurtE(e, d * .12, o); } }
     if (e.shieldBy && e.shieldBy.alive && h < 2 && o.src !== 'status') { d *= .25; this.emit('block', { e }); }
-    if (e.affix === 'registered' && e.plates > 0 && o.src !== 'status') { if (h >= 1) { e.plates--; this.emit('plate', { e }); } d *= .4; }
+    if (e.plates > 0 && o.src !== 'status') { if (h >= 1) { e.plates--; this.emit('plate', { e }); } d *= .4; }
     if (o.src !== 'status') {
       if (s.wax > 0 && h >= 2) { d += 16 * (s.lacquer ? 2 : 1) + (e.boss ? 0 : 6) + (p.up.brittle ? 12 : 0); s.wax = 0; s.lacquer = 0; this.react('shatter', e); for (let i = 0; i < (p.up.brittle ? 8 : 5); i++) { const a = this.rng.r(0, TAU); this.shot({ x: e.x, z: e.z, a, v: .28, dmg: 6, life: 26, r: .3, skin: 'shard', src: 'proj', skip: e }); } }
       if (s.stamp > 0 && (o.src === 'move' || o.src === 'obj' || o.fin || o.pop)) { const n = s.stamp; s.stamp = 0; s.stampT = 0; d += 11 * n * (p.up.postal_inspector ? 1.5 : 1); p.refund(26 * n * (p.up.registered_mail ? 1.8 : 1)); this.react('cancelled', e); if (p.up.chain_cancel) for (const q of this.near(e, 4)) if (q !== e) { q.st.stamp = Math.min(3, (q.st.stamp || 0) + 1); q.st.stampT = 420; } }
@@ -151,7 +151,7 @@ export class World {
     if (e.hp <= 0) this.kill(e, o); return d;
   }
   kill(e, o = {}) {
-    if (!e.alive) return; if (e.def.onDeath && e.def.onDeath(e, this, o)) return; if (e.affix && AFFIX[e.affix]?.death?.(this, e)) return;
+    if (!e.alive) return; if (e.def.onDeath && e.def.onDeath(e, this, o)) return; if (e.affix && AFFIX[e.affix]?.death?.(this, e)) return; if (e.affix2 && AFFIX[e.affix2]?.death?.(this, e)) return;
     this.interrupt(e); e.alive = false; e.hp = 0; e.deadT = 0; const m = 1.6; e.vx = clamp((o.kx || 0) * m, -.4, .4); e.vz = clamp((o.kz || 0) * m, -.4, .4); this.pose(e, 'die', 26);
     if (!e.minor) this.stats.kills++; this.emit('kill', { e, fin: o.fin, src: o.src, last: this.count() === 0 });
     if (e.st.stamp > 0 && this.p.up.forward_mail) { const n = this.nearest(e, 7); if (n) { n.st.stamp = Math.min(3, (n.st.stamp || 0) + e.st.stamp); n.st.stampT = 420; } }
