@@ -1,5 +1,7 @@
 // Systemic reactions. Each is one physical-feeling rule; players discover them and the Codex records them.
 export const REACT = {
+  reply: { n: 'By Return of Post', d: 'An attack move straight after a defence move hits a third harder.' },
+  forward: { n: 'Forwarded', d: 'Any move straight after a utility move comes back a quarter sooner.' },
   cancelled: { n: 'Cancelled', d: 'A move or finisher on a stamped foe pops the stamps: damage, and moves come back sooner.' },
   shatter: { n: 'Shatter', d: 'A heavy blow on a waxed foe breaks the shell into flying shards.' },
   blackfire: { n: 'Blackfire', d: 'Fire on ink explodes.' },

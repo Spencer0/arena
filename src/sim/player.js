@@ -13,7 +13,7 @@ export class Player {
     this.max = o.hp || 100; this.hp = this.max; this.state = 'free'; this.t = 0; this.step = 0; this.chain = 0; this.idle = 99;
     this.buf = 0; this.bufT = 0; this.held = 0; this.inv = 0; this.hurtInv = 0; this.moves = [null, null, null, null];
     this.up = {}; this.hooks = {}; this.muls = []; this.wid = o.weapon || 'opener'; this.wd = WPN[this.wid]; this.stance = 0; this.mom = 0; this.ammo = 6; this.stock = 0;
-    this.dodgeHeat = 0; this.dodgeCool = 0; this.emp = 0; this.shield = 0; this.hiddenT = 0; this.slowT = 0; this.hasteT = 0; this.armorT = 0; this.parryT = 0; this.icds = {}; this.hist = []; this.combo = 0; this.comboT = 0; this.keen = 0; this.lastMove = null; this.an = 'idle'; this.at = 0; this.ad = 1; this.spd = 1; this.cdRate = 1; this.assist = o.assist ?? 1; this.ghost = { x: 0, z: 0, r: .4 }; this.lives = 0; this.rec = null; this.tg = null; this.casts = 0; this.dmgTaken = 1; this.claim = 0;
+    this.claim = 0; this.claimT = 0; this.claimM = 1; this.otExt = 0; this.linkK = ''; this.linkT = 0; this.replyT = 0; this.dodgeHeat = 0; this.dodgeCool = 0; this.emp = 0; this.shield = 0; this.hiddenT = 0; this.slowT = 0; this.hasteT = 0; this.armorT = 0; this.parryT = 0; this.icds = {}; this.hist = []; this.combo = 0; this.comboT = 0; this.keen = 0; this.lastMove = null; this.an = 'idle'; this.at = 0; this.ad = 1; this.spd = 1; this.cdRate = 1; this.assist = o.assist ?? 1; this.ghost = { x: 0, z: 0, r: .4 }; this.lives = 0; this.rec = null; this.tg = null; this.casts = 0; this.dmgTaken = 1; this.claim = 0;
     if (o.keep) this.load(o.keep);
   }
   pose(an, d) { this.an = an; this.at = 0; this.ad = d; }
@@ -24,7 +24,7 @@ export class Player {
   give(id, slot) { const m = { id, cd: 0, max: MOVES[id].cd, mods: {}, n: 0 }; this.moves[slot] = m; return m; }
   mod(k) { for (const m of this.moves) if (m && m.mods[k]) return true; return false; }
   refund(t) { for (const m of this.moves) if (m && m.cd > 0) { m.cd -= t; if (m.cd <= 0) { m.cd = 0; this.w.emit('ready', { m }); } } }
-  heal(n, src) { if (this.state === 'dead') return; if (this.up.vegetarian) n *= .5; const h = Math.min(this.max, this.hp + n) - this.hp; if (h > 0) { this.hp += h; this.w.emit('heal', { n: h, src }); } }
+  heal(n, src) { if (this.state === 'dead' || this.w.late) return; if (this.up.vegetarian) n *= .5; const h = Math.min(this.max, this.hp + n) - this.hp; if (h > 0) { this.hp += h; this.w.emit('heal', { n: h, src }); } }
   read(inp) {
     this.inp = inp; const pr = inp.pressed;
     if (pr) { let a = pr & A.DODGE ? A.DODGE : 0; if (!a) for (const b of [A.M0, A.M1, A.M2, A.M3, A.ATK]) if (pr & b) { a = b; break; } if (a && !(this.buf === A.DODGE && a !== A.DODGE && this.bufT > 5)) { this.buf = a; this.bufT = BUF; } if (pr & A.TGT) this.cycle(); }
@@ -40,8 +40,8 @@ export class Player {
     if (!b) return { a: dir, e: null };
     const a = angTo(this, b); return { a: mouse ? dir + clamp(wrap(a - dir), -.22 * this.assist, .22 * this.assist) : a, e: b };
   }
-  dmgMul(e, o) { let m = 1; if (this.emp > 0 && (o.src === 'atk')) m *= 1.5; for (const [f, id] of this.muls) m *= 1 + f(this.w, this, e, o, this.up[id]); return m; }
-  onHit(e, o, d) {
+  dmgMul(e, o) { let m = 1; if (this.emp > 0 && (o.src === 'atk')) m *= 1.5; if (this.replyT > 0 && (o.src === 'move' || o.src === 'proj' || o.src === 'obj')) m *= 1.35; for (const [f, id] of this.muls) m *= 1 + f(this.w, this, e, o, this.up[id]); return m; }
+  onHit(e, o, d) { if (this.claimT > 0 && this.claim > 0) { const h = Math.min(this.claim, Math.min(12, d * .35) * (this.claimM || 1)); this.claim -= h; this.heal(h, 'claim'); } if (this.otExt > 0 && this.hasteT > 0) { this.otExt--; this.hasteT = Math.min(300, this.hasteT + 14); }
     const w = this.w; w.stats.hits++; this.combo++; this.comboT = 150; if (this.combo > w.stats.best) w.stats.best = this.combo;
     if (o.src === 'atk') { this.hitC = true; this.refund(13 + (o.fin ? 14 : 0)); if (this.wd.onHit) this.wd.onHit(w, this, e, o); }
     if (o.fin) this.fire('fin', e, o); if (o.src === 'atk') this.fire('atk', e, o); this.fire('hit', e, o);
@@ -56,7 +56,7 @@ export class Player {
     }
     if (this.hurtInv > 0 || this.hiddenT > 0) return 0;
     if (this.parryT > 0 && !o.soft) { this.parryT = 0; w.emit('parry', { x: this.x, z: this.z }); w.stats.parry = (w.stats.parry || 0) + 1; this.inv = Math.max(this.inv, 14); this.refund(60); if (o.proj) { w.reflect(o.proj, this.mod('certified') ? 2 : 1); } else if (o.own?.alive) { w.hit(o.own, { dmg: 18, h: 2, poise: 46, src: 'move', id: 'rts', stun: 60, kx: Math.sin(angTo(this, o.own)) * .25, kz: Math.cos(angTo(this, o.own)) * .25 }); w.react('returned', o.own); } if (this.mod('round_robin')) w.blast(this.x, this.z, 3.4, { dmg: 14, h: 1, k: .2, src: 'move', id: 'rts' }); this.fire('parry', o.own); this.emp = 90; return o.proj ? 'reflect' : 0; }
-    if (this.wd.guard && !o.soft && (this.state === 'hold' || (this.state === 'atk' && this.cur.open && this.t <= 7))) { if (this.state === 'atk') { this.go('hold'); this.wd.hold.start(w, this); } const a = Math.atan2(o.x - this.x, o.z - this.z); if (this.up.parasol || Math.abs(wrap(a - this.face)) < 1.25) return this.wd.guard(w, this, dmg, o); }
+    if (this.wd.guard && !o.soft && !o.pierce && (this.state === 'hold' || (this.state === 'atk' && this.cur.open && this.t <= 7))) { if (this.state === 'atk') { this.go('hold'); this.wd.hold.start(w, this); } const a = Math.atan2(o.x - this.x, o.z - this.z); if (this.up.parasol || Math.abs(wrap(a - this.face)) < 1.25) return this.wd.guard(w, this, dmg, o); }
     if (this.shield > 0) { this.shield--; this.hurtInv = 24; w.emit('shieldpop', { x: this.x, z: this.z }); w.blast(this.x, this.z, this.mod('bubble_wrap') ? 4 : 3, { dmg: 16, h: 1, k: .28, src: 'move', id: 'envelope' }); this.fire('shield'); return 0; }
     let d = dmg * w.dmgIn * this.dmgTaken; const heavy = this.state === 'atk' && this.cur?.armor; if (heavy) d *= .55; if (this.armorT > 0) { d *= .45; this.brace = Math.min(80, (this.brace || 0) + dmg); }
     for (const [f, id] of (this.hooks.guard || [])) d *= f(w, this, o, d, this.up[id]) ?? 1;
@@ -74,14 +74,14 @@ export class Player {
       case 'free': case 'hold': case 'reload': return true;
       case 'atk': { const s = this.cur, act = s.su + s.ac; if (kind === 'dodge') return this.t >= act + 1 || this.t < s.su - 1; if (kind === 'move') return this.t >= act + (this.hitC ? 0 : 5); return this.t >= act + (s.nx ?? Math.ceil(s.re * .38)); }
       case 'move': { const m = this.curM; if (kind === 'dodge') return this.t > m.su + 3; return this.t >= m.su + Math.ceil(m.re * .55); }
-      case 'dodge': return kind === 'atk' ? this.t >= 11 : this.t >= DODGE_T - 4;
+      case 'dodge': return kind === 'atk' ? this.t >= 11 : kind === 'dodge' && this.dodgeHeat > 0 ? this.t >= DODGE_T + this.drec - 2 : this.t >= DODGE_T - 4;
       case 'hurt': return this.t >= (kind === 'dodge' ? 8 : this.hurtD);
     } return false;
   }
   tick(inp) {
     const w = this.w; this.px = this.x; this.pz = this.z; this.t++; this.at++; this.idle++;
     if (this.state === 'dead') { this.vx *= .86; this.vz *= .86; this.x += this.vx; this.z += this.vz; this.clampP(); return; }
-    if (this.inv > 0) this.inv--; if (this.hurtInv > 0) this.hurtInv--; if (this.emp > 0) this.emp--; if (this.parryT > 0) { this.parryT--; if (!this.parryT) w.emit('parryoff'); } if (this.armorT > 0) this.armorT--; if (this.hasteT > 0) this.hasteT--; if (this.slowT > 0) this.slowT--; if (this.claimT > 0) { this.claimT--; if (!this.claimT) this.claim = 0; }
+    if (this.inv > 0) this.inv--; if (this.hurtInv > 0) this.hurtInv--; if (this.emp > 0) this.emp--; if (this.replyT > 0) this.replyT--; if (this.parryT > 0) { this.parryT--; if (!this.parryT) w.emit('parryoff'); } if (this.armorT > 0) this.armorT--; if (this.hasteT > 0) this.hasteT--; if (this.slowT > 0) this.slowT--; if (this.claimT > 0) { this.claimT--; if (!this.claimT) this.claim = 0; }
     if (this.hiddenT > 0) { this.hiddenT--; if (!this.hiddenT) w.emit('unhide', {}); } if (this.dodgeCool > 0) this.dodgeCool--; else this.dodgeHeat = 0; if (this.comboT > 0 && !--this.comboT) this.combo = 0;
     if (w.t % 6 === 0) { this.hist.push([this.x, this.z, this.hp]); if (this.hist.length > 50) this.hist.shift(); }
     for (const m of this.moves) if (m && m.cd > 0) { m.cd -= this.cdRate; if (m.cd <= 0) { m.cd = 0; w.emit('ready', { m }); } }
@@ -93,7 +93,7 @@ export class Player {
     switch (this.state) {
       case 'free': sp = base; if (mv) this.face = inp.aim != null && this.idle < 24 ? this.face : turn(this.face, Math.atan2(inp.mx, inp.mz), .42); else if (inp.aim != null && this.idle > 40) this.face = turn(this.face, inp.aim, .2); if (this.at >= this.ad || this.an === 'idle' || this.an === 'run') { const a = mv ? 'run' : 'idle'; if (this.an !== a) this.pose(a, 1e9); }
         if (this.held & A.ATK && !this.buf && this.idle > 2 && this.idle < 30 && !this.wd.hold) { this.buf = A.ATK; this.bufT = 2; } if (this.idle > 34) this.step = 0; break;
-      case 'dodge': { const u = this.t / DODGE_T; if (this.t <= DODGE_T) { const v = .29 * (1 - u * u * .75) * (this.up.air_mail_boots ? 1.18 : 1); this.vx = Math.sin(this.dir) * v; this.vz = Math.cos(this.dir) * v; } else { sp = base * .45; } ctl = 0; if (this.t === DODGE_T) this.fire('dodgeend'); if (this.t >= DODGE_T + this.drec) this.go('free'); break; }
+      case 'dodge': { const u = this.t / DODGE_T; if (this.t <= DODGE_T) { const v = .29 * (1 - u * u * .75) * (this.up.air_mail_boots ? 1.18 : 1) * (1 - .1 * Math.min(3, this.dodgeHeat)); this.vx = Math.sin(this.dir) * v; this.vz = Math.cos(this.dir) * v; } else { sp = base * .45; } ctl = 0; if (this.t === DODGE_T) this.fire('dodgeend'); if (this.t >= DODGE_T + this.drec) this.go('free'); break; }
       case 'atk': this.atkTick(w); sp = base * (this.cur?.mv ?? .12); break;
       case 'move': { const m = this.curM; sp = base * (m.mv ?? .2); if (this.t === m.su) { this.casts++; m.use(w, this, this.slotM, this.aim, this.tg); this.fire('cast', this.slotM, m); if (this.state !== 'move') break; } if (m.tick && this.t > m.su) m.tick(w, this, this.slotM, this.t - m.su); if (this.t >= m.su + m.re) this.go('free'); break; }
       case 'hurt': ctl = 0; this.vx *= .84; this.vz *= .84; if (this.t >= this.hurtD) this.go('free'); break;
@@ -122,6 +122,7 @@ export class Player {
     const t = d.self ? { a: this.pick(6).a, e: null } : this.pick(d.range || 9); this.aim = t.a; this.tg = t.e; if (!d.self || t.e) this.face = t.a;
     this.state = 'move'; this.t = 0; this.curM = d; this.slotM = m; this.cur = null; m.n++;
     if (!(d.recast && m.live)) { m.max = Math.round(d.cd * (this.up.short_notice ? .85 : 1) * (this.up.overstuffed ? 1.25 : 1)); m.cd = m.max; }
+    const link = this.linkT > w.t ? this.linkK : ''; if (link === 'def' && d.t === 'atk') { this.replyT = 90; w.react('reply', this); } else if (link === 'uti' && m.cd > 0) { m.cd = Math.round(m.cd * .75); w.react('forward', this); } this.linkK = d.t; this.linkT = w.t + 150;
     this.pose(d.an || 'cast', d.su + d.re); w.emit('cast', { id: m.id, m, su: d.su, type: d.t }); if (d.su === 0) { this.casts++; d.use(w, this, m, this.aim, this.tg); this.fire('cast', m, d); }
     if (m.id !== 'ditto') this.lastMove = m.id;
   }
@@ -129,7 +130,7 @@ export class Player {
     const i = this.inp; this.dir = len(i.mx, i.mz) > .25 ? Math.atan2(i.mx, i.mz) : this.face + PI;
     const heat = this.dodgeCool > 0 ? ++this.dodgeHeat : (this.dodgeHeat = 0); const h = Math.min(3, heat);
     if (this.state === 'reload') this.rl = 0; this.state = 'dodge'; this.t = 0; this.pdone = false; this.cur = null; this.curM = null;
-    this.inv = Math.max(this.inv, IFR - h * 3); this.drec = DODGE_REC + h * 5 + (w.heat >= 8 ? h * 3 : 0); this.dodgeCool = DODGE_T + this.drec + 26; const back = i.mx === 0 && i.mz === 0; if (!back) this.face = this.dir;
+    this.inv = Math.max(this.inv, IFR - h * 5); this.drec = DODGE_REC + h * 5 + (w.heat >= 8 ? h * 3 : 0); this.dodgeCool = DODGE_T + this.drec + 26; const back = i.mx === 0 && i.mz === 0; if (!back) this.face = this.dir;
     this.pose('dodge', DODGE_T + this.drec); w.emit('dodge', { x: this.x, z: this.z, a: this.dir, heat: h }); if (this.wd.onDodge) this.wd.onDodge(w, this); this.fire('dodge');
   }
   attack(w, fromDodge) {

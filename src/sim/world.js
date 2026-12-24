@@ -13,7 +13,7 @@ let uid = 1;
 
 export class World {
   constructor(seed, o = {}) {
-    this.rng = new Rng(seed); this.t = 0; this.ev = []; this.live = !!o.live;
+    uid = 1; this.rng = new Rng(seed); this.t = 0; this.ev = []; this.live = !!o.live;
     this.en = []; this.pr = []; this.zones = []; this.fz = []; this.objs = []; this.later = [];
     this.freeze = 0; this.slowT = 0; this.ets = 1; this.tokens = 2; this.tokUse = 0; this.tick2 = 0;
     this.heat = o.heat || 0; this.wm = 1;  this.tierUp = 0; this.dmgIn = o.dmgIn ?? 1; this.rules = {};
@@ -218,7 +218,7 @@ export class World {
           if (z.t > z.warn + z.life) { this.emit('zoneoff', { z }); continue; }
           if (inShape(z, p.x, p.z) && !p.flying) { if (z.slow) p.slowT = 6; if (z.dmg && !((z.next || 0) > z.t)) { if (p.take(z.dmg * z.m, { atk: z.atk, own: z.own, x: z.x, z: z.z, warn: z.warn, soft: 1 })) z.next = z.t + (z.every || 34); } }
         } else {
-          if (!z.hit && z.dmg && inShape(z, p.x, p.z) && z.t <= z.warn + z.act) { const r = p.take(z.dmg * z.m, { own: z.own, atk: z.atk, x: z.x, z: z.z, warn: z.warn, grab: z.grab, melee: z.att, k: z.k }); if (r) { z.hit = true; if (z.onHit) z.onHit(z, r); } }
+          if (!z.hit && z.dmg && inShape(z, p.x, p.z) && z.t <= z.warn + z.act) { const r = p.take(z.dmg * z.m, { own: z.own, atk: z.atk, x: z.x, z: z.z, warn: z.warn, grab: z.grab, melee: z.att, k: z.k, pierce: z.pierce }); if (r) { z.hit = true; if (z.onHit) z.onHit(z, r); } }
           if (z.t > z.warn + z.act) { if (z.end) z.end(z); this.emit('zoneoff', { z }); continue; }
         }
       }
