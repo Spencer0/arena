@@ -3,15 +3,16 @@ import { MOVES, MOVE_IDS } from './moves.js'; import { UPS, UP_IDS } from './upg
 export const VERSION = 3;
 // Upgrades that start behind the counter. Sideways options and strange ones; the plain good ones are free from the first run.
 export const FILED = ['chain_cancel', 'volatile', 'ember_heart', 'pyre', 'static_cling', 'ground_wire', 'tremor', 'updraught', 'receipt', 'franked_blows', 'dead_heat', 'chemistry', 'forgiving', 'gravity', 'metronome2', 'shadow_copy', 'echo_chamber', 'light_load', 'clerical_army', 'snowstorm', 'universal_solvent', 'mirror_glaze', 'glass_stamp', 'vegetarian', 'overwork', 'bad_debt', 'short_fuse', 'minimalist'];
-export const SKIN_COST = { hall: 0, train: 70, packet: 90, alpine: 110, tubes: 130, glass: 150, vault: 180 };
+export const SKIN_COST = { hall: 0, train: 80, packet: 160, alpine: 240, tubes: 320, glass: 400, vault: 520 };
 export const START_MOVES = MOVE_IDS.filter(k => MOVES[k].starter);
-export const MOVE_COST = k => 40 + (MOVE_IDS.indexOf(k) % 5) * 10, UP_COST = k => ({ 1: 30, 2: 35, 3: 60, 4: 40 })[UPS[k].r];
+// The first few cost a run or less. Each one you own raises the price of the next.
+const five = x => Math.round(x / 5) * 5; export const MOVE_COST = (k, s) => five((40 + (MOVE_IDS.indexOf(k) % 5) * 10) * (.8 + .2 * Math.max(0, s.moves.length - START_MOVES.length))), UP_COST = (k, s) => five({ 1: 30, 2: 35, 3: 60, 4: 40 }[UPS[k].r] * (.8 + .17 * s.ups.filter(u => FILED.includes(u)).length));
 // Benefits: more than you can wear at once. Seniority is the cap; changing your mind is free.
 export const BENEFITS = {
   hp: { n: 'Stouter Coat', d: '+8 health.', max: 3, pt: 1 }, shield: { n: 'Parcel Paper', d: 'Start each run wrapped: the first hit is stopped.', max: 1, pt: 2 }, reroll: { n: 'Second Look', d: '+1 reroll a run.', max: 2, pt: 1 }, banish: { n: 'Dead File', d: '+1 banish a run.', max: 2, pt: 1 },
   spd: { n: 'Resoled Boots', d: 'Move 3% faster.', max: 2, pt: 1 }, lives: { n: 'Return Address', d: 'Once a run, get up again with two fifths of your health.', max: 1, pt: 3 }, start: { n: 'Own Choice', d: 'Pick the move you start each run with.', max: 1, pt: 1 },
 };
-export const SENIOR_MAX = 6, SENIOR_COST = [25, 45, 75, 115, 165, 230];
+export const SENIOR_MAX = 6, SENIOR_COST = [25, 45, 90, 200, 380, 640];
 export const LADDER = [
   { n: 'Standard Rate', d: 'The post as it comes.' }, { n: 'Priority', d: 'Foes learn their harder tricks two waves sooner.' }, { n: 'Registered', d: 'Badged foes turn up far more often.' }, { n: 'Rush Hour', d: 'One more foe may attack at a time.' }, { n: 'Postscript', d: 'Every boss keeps one more attack back for you.' }, { n: 'Small Print', d: 'One reroll fewer.' },
   { n: 'Accompanied', d: 'Bosses call for help, and beating them heals you less.' }, { n: 'Last Words', d: 'Slain foes leave a parting shot on the floor.' }, { n: 'Worn Soles', d: 'Dodging again and again tires you faster.' }, { n: 'Double Booked', d: 'Badged foes carry two badges.' }, { n: 'Final Notice', d: 'Bosses open in their second phase. The Postmaster has read your file.' },
@@ -26,7 +27,7 @@ export const perks = s => { const w = s.wear, o = {}; if (w.hp) o.hp = 8 * w.hp;
 export const weaponState = (s, k) => s.weapons.includes(k) ? 'owned' : s.bestWave >= (WPN[k].wave || 0) ? 'sale' : 'hidden';
 const pay = (s, c) => { if (s.postage < c) return false; s.postage -= c; return true; };
 export function shop(s) { // everything purchasable right now, cheapest first
-  const l = []; for (const k of WPN_IDS) if (weaponState(s, k) === 'sale') l.push({ kind: 'weapon', id: k, c: WPN[k].cost }); for (const k of MOVE_IDS) if (!s.moves.includes(k)) l.push({ kind: 'move', id: k, c: MOVE_COST(k) }); for (const k of FILED) if (!s.ups.includes(k)) l.push({ kind: 'up', id: k, c: UP_COST(k) }); for (const k in SKIN_COST) if (!s.skins.includes(k)) l.push({ kind: 'skin', id: k, c: SKIN_COST[k] }); if (s.senior < SENIOR_MAX) l.push({ kind: 'senior', id: 'senior', c: SENIOR_COST[s.senior] }); return l;
+  const l = []; for (const k of WPN_IDS) if (weaponState(s, k) === 'sale') l.push({ kind: 'weapon', id: k, c: WPN[k].cost }); for (const k of MOVE_IDS) if (!s.moves.includes(k)) l.push({ kind: 'move', id: k, c: MOVE_COST(k, s) }); for (const k of FILED) if (!s.ups.includes(k)) l.push({ kind: 'up', id: k, c: UP_COST(k, s) }); for (const k in SKIN_COST) if (!s.skins.includes(k)) l.push({ kind: 'skin', id: k, c: SKIN_COST[k] }); if (s.senior < SENIOR_MAX) l.push({ kind: 'senior', id: 'senior', c: SENIOR_COST[s.senior] }); return l;
 }
 export function buy(s, kind, id) { const it = shop(s).find(x => x.kind === kind && x.id === id); if (!it || !pay(s, it.c)) return false; if (kind === 'weapon') { s.weapons.push(id); s.weapon = id; } else if (kind === 'move') s.moves.push(id); else if (kind === 'up') s.ups.push(id); else if (kind === 'skin') { s.skins.push(id); } else s.senior++; return true; }
 // The counter shows six moves and four upgrades at a time, reshuffled every run, so the shelf is a choice and not a wall.
