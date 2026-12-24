@@ -6,7 +6,7 @@ import { BOSS_POOL, FINAL, HIDDEN, BOSS } from './bosses.js';
 import { UPS, UP_IDS, MTAG, buildTags } from './upgrades.js';
 import { MOVES, MOVE_IDS } from './moves.js';
 export const WAVES = 20, OFFER = 3;
-export const TUNE = { hp0: 1.9, hpG: .075, dmg0: .4, dmgG: .009, boss: [7, 12, 17, 21], bdmg: .38, bdmgG: .03, budget0: 17, budgetG: 2.7, w: { opener: 1.05, stamp: 1.6, pen: 1, shears: 1.15, mailbag: 1, franker: .55, candle: .72, umbrella: 1.2 } };
+export const TUNE = { hp0: 1.9, hpG: .075, dmg0: .4, dmgG: .009, boss: [7, 12, 17, 21], bdmg: .38, bdmgG: .03, budget0: 17, budgetG: 2.7, w: { opener: 1.17, stamp: 1.7, pen: 1, shears: 1.2, mailbag: 1.03, franker: .55, candle: .75, umbrella: 1.2 }, coat: { opener: 105, stamp: 135, pen: 105, shears: 110, mailbag: 105, franker: 65, candle: 80, umbrella: 110 } };
 export const WTYPE = {
   normal: { n: 'Morning Delivery', d: 'Clear the floor.' }, ambush: { n: 'Ambush', d: 'They arrive all at once, from every side.' }, duel: { n: 'Person to Person', d: 'One dangerous foe, with a badge.' },
   endure: { n: 'Rush Hour', d: 'They keep coming. Outlast the clock.' }, hunt: { n: 'Runaway Post', d: 'Catch the mail thief before it leaves for an extra reward.' }, volatile: { n: 'Mind the Contents', d: 'Everything bursts when it dies.' }, dark: { n: 'Night Shift', d: 'Two waves\u2019 worth, at a quicker pace. You are quicker too.' }, boss: { n: 'Special Delivery', d: '' }, first: { n: 'First Post', d: 'Clear the floor.' },
@@ -33,10 +33,10 @@ export class Run {
   affix(w) { return this.rng.pick(w < 9 ? ['express', 'oversize', 'cod'] : ['express', 'oversize', 'cod', 'registered', 'perfumed', 'insured']); }
   mk(id, w) { return { id, tier: this.tierFor(w), affix: null }; }
   startWave() {
-    const w = ++this.wave, type = this.types[w - 1]; const world = this.w = new World((this.seed + w * 104729) >>> 0, { weapon: this.weapon, keep: this.keep, hp: 100 + (this.pk.hp || 0), heat: this.heat, live: this.o.live, dmgIn: this.o.dmgIn, assist: this.o.assist });
+    const w = ++this.wave, type = this.types[w - 1]; const world = this.w = new World((this.seed + w * 104729) >>> 0, { weapon: this.weapon, keep: this.keep, hp: TUNE.coat[this.weapon] + (this.pk.hp || 0), heat: this.heat, live: this.o.live, dmgIn: this.o.dmgIn, assist: this.o.assist });
     const p = world.p; if (!this.keep) { this.boot(p); } world.moveType = m => MOVES[m]?.t; world.scale = { hp: (TUNE.hp0 + TUNE.hpG * (w - 1)), dmg: (TUNE.dmg0 + TUNE.dmgG * (w - 1)) }; world.wm = TUNE.w[this.weapon]; world.tokens = 2 + (w >= 7) + (w >= 13) + (w >= 17) + (this.heat >= 3 ? 1 : 0); world.stats.nohit = true;
     this.type = type; this.state = 'fight'; this.over = 0; this.queue = []; this.maxOn = 5 + Math.floor(w / 5); this.gap = 0; this.clock = 0; this.t0 = 0;
-    if (type === 'boss') { const i = w / 5 - 1, id = this.bosses[i]; world.scale.bossHp = TUNE.boss[i] * (this.o.bossHpM || 1); world.scale.dmg = TUNE.bdmg + i * TUNE.bdmgG; world.ps = this.heat >= 4 || (this.o.met?.[id] || 0) >= 2; const b = world.spawn(id, 0, -5, { at: 1, tier: 1 }); this.boss = b; if (this.heat >= 10 && !b.phase) { b.phase = 1; b.trans = 1; b.hp = b.max * .66; } b.spawnT = this.o.introSeen?.[id] ? 60 : 110; world.emit('boss', { e: b, seen: !!this.o.introSeen?.[id] }); if (this.heat >= 6) world.heatAdds = 1; }
+    if (type === 'boss') { const i = w / 5 - 1, id = this.bosses[i]; world.scale.bossHp = TUNE.boss[i] * (this.o.bossHpM || 1); world.scale.dmg = TUNE.bdmg + i * TUNE.bdmgG; world.ps = this.heat >= 4 || (this.o.met?.[id] || 0) >= 2; const b = world.spawn(id, 0, -5, { at: 1, tier: 1 }); this.boss = b; if (this.heat >= 10 && !b.phase) { b.phase = 1; b.trans = 1; b.max = b.hp = Math.round(b.max * 1.1); } b.spawnT = this.o.introSeen?.[id] ? 60 : 110; world.emit('boss', { e: b, seen: !!this.o.introSeen?.[id] }); if (this.heat >= 6) world.heatAdds = 1; }
     else { this.boss = null; const L = this.compose(w, type);
       if (type === 'duel') { const heavy = this.rng.pick(MON_IDS.filter(m => MON[m].th >= 3 && !MON[m].pair && m !== 'secretary' && m !== 'sealbearer')); this.queue = [{ id: heavy, tier: Math.min(3, this.tierFor(w) + 1), affix: this.affix(12), hpM: 2.6 }]; if (w > 9) this.queue.push({ id: this.rng.pick(['signet', 'nib', 'quillback', 'jack']), tier: this.tierFor(w), affix: null, hpM: 1.6 }); }
       else this.queue = L;

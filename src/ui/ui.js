@@ -9,10 +9,10 @@ export class UI {
   // prompts in menus: what confirms and cancels on this device
   mg(a) { if (this.in.fam !== 'kb') return this.in.glyph(a); const k = this.in.o.keys; const l = a === 'atk' ? 'ENTER' : a === 'm0' ? 'ESC' : a === 'dodge' ? keyName(k.dodge.find(x => x !== 'Space') || 'ShiftLeft') : keyName(k[a].find(x => !x.startsWith('Mouse')) || k[a][0]); return `<b class="gl gl-kb">${l}</b>`; }
   fb(a, label, act, arg = '', dis) { return `<button data-act="${act}" data-arg="${arg}" ${dis ? 'disabled' : ''}>${this.mg(a)}${label}</button>`; }
-  open(s) { s.el = $(`<div class="scr ${s.cls || 'dim'}"></div>`, this.root); s.lock = performance.now() + (s.wait ?? 180); this.stack.push(s); this.render(s); this.snd.ui(s.sound || 'turn'); return s; }
+  open(s) { s.el = $(`<div class="scr ${s.cls ?? 'dim'}"></div>`, this.root); s.lock = performance.now() + (s.wait ?? 180); if (this.top) this.top.el.style.visibility = 'hidden'; this.stack.push(s); this.render(s); this.snd.ui(s.sound || 'turn'); return s; }
   render(s = this.top, keep) { const old = keep !== undefined ? keep : s.el.querySelector('.f.on')?.dataset.k; const sc = s.el.querySelector('.grid')?.scrollTop; s.el.innerHTML = s.html(); const g = s.el.querySelector('.grid'); if (g && sc) g.scrollTop = sc; const f = (old && s.el.querySelector(`.f[data-k="${old}"]`)) || s.el.querySelector('.f.def') || s.el.querySelector('.f'); if (f) this.focus(f, 1); if (s.after) s.after(s.el); }
   refresh() { if (this.top) this.render(); this.v = {}; }
-  close() { const s = this.stack.pop(); if (s) { s.el.remove(); if (s.closed) s.closed(); } if (this.top) { this.top.lock = performance.now() + 120; } }
+  close() { const s = this.stack.pop(); if (s) { s.el.remove(); if (s.closed) s.closed(); } if (this.top) { this.top.el.style.visibility = ''; this.top.lock = performance.now() + 120; } }
   closeAll() { while (this.stack.length) { const s = this.stack.pop(); s.el.remove(); if (s.closed) s.closed(); } }
   focus(f, quiet) { const s = this.top; if (!s || !f) return; const o = s.el.querySelector('.f.on'); if (o === f) return; o?.classList.remove('on'); f.classList.add('on'); if (!quiet) { this.snd.ui('move'); f.scrollIntoView?.({ block: 'nearest' }); } else if (this.in.dev !== 'kb') f.scrollIntoView?.({ block: 'nearest' }); if (s.focused) s.focused(f); }
   act(a, arg, el) { const s = this.top; const f = s.on?.[a]; if (f && f(arg, el) !== false) return; }

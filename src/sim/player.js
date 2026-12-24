@@ -72,7 +72,7 @@ export class Player {
   canCancel(kind) { // which actions may interrupt the current one, and when
     switch (this.state) {
       case 'free': case 'hold': case 'reload': return true;
-      case 'atk': { const s = this.cur, act = s.su + s.ac; if (kind === 'dodge') return this.t >= act + 1 || this.t < s.su - (s.armor ? 4 : 1); if (kind === 'move') return this.t >= act + (this.hitC ? 0 : 5); return this.t >= act + (s.nx ?? Math.ceil(s.re * .38)); }
+      case 'atk': { const s = this.cur, act = s.su + s.ac; if (kind === 'dodge') return this.t >= act + 1 || this.t < s.su - 1; if (kind === 'move') return this.t >= act + (this.hitC ? 0 : 5); return this.t >= act + (s.nx ?? Math.ceil(s.re * .38)); }
       case 'move': { const m = this.curM; if (kind === 'dodge') return this.t > m.su + 3; return this.t >= m.su + Math.ceil(m.re * .55); }
       case 'dodge': return kind === 'atk' ? this.t >= 11 : this.t >= DODGE_T - 4;
       case 'hurt': return this.t >= (kind === 'dodge' ? 8 : this.hurtD);
