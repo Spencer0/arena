@@ -82,8 +82,8 @@ const P = {
   // ── bargains
   glass_stamp: { n: 'Glass Address', d: 'Hit half again as hard. Take half again as much.', r: 4, tags: ['fin', 'cast'], mul: () => .5, get: p => { p.dmgTaken *= 1.5; }, once: 1 },
   vegetarian: { n: 'Final Notice', d: 'A quarter more damage. All healing is halved.', r: 4, tags: ['fin', 'cast'], mul: () => .25, once: 1 },
-  overwork: { n: 'Unpaid Overtime', d: 'Moves return a third faster. Lose 25 maximum health.', r: 4, tags: ['cast'], once: 1, get: p => { p.cdRate *= 1.35; p.max -= 25; p.hp = Math.min(p.hp, p.max); } },
-  bad_debt: { n: 'Bad Debt', d: 'Take a build-defining upgrade now. Start every wave 10 health poorer.', r: 4, tags: [], once: 1, legend: 1, on: { wave: (w, p) => { p.hp = Math.max(1, p.hp - 10); w.emit('hurt', { d: 10, x: p.x, z: p.z, soft: 1 }); } } },
+  overwork: { n: 'Unpaid Overtime', d: 'Moves return a third faster. Lose 25 maximum health.', r: 4, tags: ['cast', 'fin'], once: 1, get: p => { p.cdRate *= 1.35; p.max -= 25; p.hp = Math.min(p.hp, p.max); } },
+  bad_debt: { n: 'Bad Debt', d: 'Take a build-defining upgrade now. Start every wave 10 health poorer.', r: 4, tags: ['fin', 'cast'], once: 1, legend: 1, on: { wave: (w, p) => { p.hp = Math.max(1, p.hp - 10); w.emit('hurt', { d: 10, x: p.x, z: p.z, soft: 1 }); } } },
   short_fuse: { n: 'Short Fuse', d: 'Dodge i-frames are shorter, but every dodge blasts foes away.', r: 4, tags: ['dodge', 'force'], once: 1, on: { dodge: (w, p) => { p.inv = Math.max(4, p.inv - 5); w.blast(p.x, p.z, 2.6, { dmg: 13, h: 1, k: .2, src: 'proj', id: 'short_fuse' }); } } },
   minimalist: { n: 'One Word Only', d: 'Give up a random move. The rest return almost twice as fast.', r: 4, tags: ['cast'], once: 1, cond: p => p.moves.filter(m => m).length >= 2, get: (p, w) => { const i = w.rng.pick(p.moves.map((m, i) => m ? i : -1).filter(i => i >= 0)); p.moves[i] = null; p.cdRate *= 1.7; } },
 };

@@ -76,7 +76,7 @@ export const MOVES = {
   fold: { n: 'Fold', t: 'def', verb: 'vanish', d: 'Fold flat for a moment. Nothing can touch or find you, and your next blow lands heavy.', cd: 540, su: 0, re: 5, an: 'fold', self: 1,
     use(w, p, m) { p.ghost.x = p.x; p.ghost.z = p.z; p.hiddenT = m.mods.crisp ? 80 : 52; p.hasteT = Math.max(p.hasteT, p.hiddenT); p.emp = p.hiddenT + 60; w.emit('fold', { x: p.x, z: p.z }); if (m.mods.leaflet) w.blast(p.x, p.z, 2.6, { dmg: 12, h: 1, k: .25, src: 'move', id: 'fold' }); },
     mods: { crisp: { n: 'Crisp crease', d: 'Stay folded half again as long.' }, leaflet: { n: 'Snap shut', d: 'Folding knocks foes away.' } } },
-  insure: { n: 'Insurance', t: 'def', verb: 'claim', d: 'For five seconds, damage you take is logged. Earn it back by hitting.', cd: 540, su: 0, re: 5, an: 'cast', self: 1,
+  insure: { n: 'Insurance', t: 'def', verb: 'claim', d: 'For five seconds, damage you take is logged. Earn it back by hitting.', cd: 630, su: 0, re: 5, an: 'cast', self: 1,
     use(w, p, m) { p.claim = p.claimT > 0 ? p.claim : 0; p.claimT = m.mods.longterm ? 480 : 300; p.claimM = m.mods.full ? 1.7 : 1; w.emit('fx', { id: 'insure', x: p.x, z: p.z, r: 1.4 }); },
     mods: { longterm: { n: 'Long term', d: 'Lasts eight seconds.' }, full: { n: 'Fully comprehensive', d: 'Hits pay back faster.' } } },
   bellows: { n: 'Bellows', t: 'def', verb: 'blow', d: 'A gust that shoves foes, clears shots out of the air, and drives fire forward.', cd: 330, su: 5, re: 10, an: 'cast', range: 6, starter: 1,
