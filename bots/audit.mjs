@@ -3,9 +3,9 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { fileURLToPath } from 'node:url'; import fs from 'node:fs'; import os from 'node:os';
 import { World } from '../src/sim/world.js'; import { MON, MON_IDS } from '../src/sim/monsters.js'; import { BOSS, BOSS_IDS } from '../src/sim/bosses.js'; import { Bot } from './bot.js';
 export function trial({ ids, tier, boss, phase, seed, secs, ps, affix }) {
-  const w = new World(seed, { weapon: 'opener', hp: 1e7 }); w.scale = { hp: 1, dmg: 1, bossHp: 1 }; w.ps = ps; w.tokens = ids && ids.length > 1 ? 3 : 2; const used = {}, hits = {}; w.live = true; let lethal = 0, short = [];
+  const w = new World(seed, { weapon: 'opener', hp: 1e7 }); w.scale = { hp: 1, dmg: 1, bossHp: 1 }; w.ps = ps; w.tokens = ids && ids.length > 1 ? 3 : 2; const used = {}, hits = {}; w.live = true; const turn = seed % 63 / 10; w.p.x = Math.cos(seed) * 3; w.p.z = 2 + Math.sin(seed) * 3; let lethal = 0, short = [];
   const see = z => { const k = z.atk; if (!k || k === 'undefined') return; used[k] = (used[k] || 0) + 1; }; w.onHurt = h => { hits[h.atk] = (hits[h.atk] || 0) + 1; if (h.warn < 24) short.push([h.atk, h.warn]); };
-  if (boss) { const b = w.spawn(boss, 0, -5, { at: 1 }); b.spawnT = 1; b.noBreak = 1; if (phase) { b.phase = phase; b.trans = 1; b.hp = b.max = 1e9; b.gen = b.def.ai(b, w, 1, true); } b.hp = b.max = 1e9; } else ids.forEach((id, i) => w.spawn(id, Math.sin(i * 2) * 7, -Math.cos(i * 2) * 7, { tier, affix: i === 0 ? affix : null }));
+  if (boss) { const b = w.spawn(boss, 0, -5, { at: 1 }); b.spawnT = 1; b.noBreak = 1; if (phase) { b.phase = phase; b.trans = 1; b.hp = b.max = 1e9; b.gen = b.def.ai(b, w, 1, true); } b.hp = b.max = 1e9; } else ids.forEach((id, i) => w.spawn(id, Math.sin(i * 2 + turn) * 7, -Math.cos(i * 2 + turn) * 7, { tier, affix: i === 0 ? affix : null }));
   const bot = new Bot('pacifist', seed); let bad = 0; const stuck = new Map();
   for (let t = 0; t < secs * 60; t++) { w.step(bot.input(w)); for (const e of w.ev) { if (e.k === 'zone' && (e.z.dmg || e.z.body || e.z.mode)) see(e.z); else if (e.k === 'shoot' && e.q.foe) see({ atk: e.q.atk }); } w.ev.length = 0; if (!boss && w.count() < ids.length) { const id = ids[w.t % ids.length]; w.spawn(id, 8, 8, { tier }); } }
   return { ids, tier, boss, phase, used, hits, short };
