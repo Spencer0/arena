@@ -1,5 +1,7 @@
 # Undelivered
 
+**Play it: https://spencer0.github.io/arena/**
+
 An arena-combat roguelite designed around a GameCube controller. One fighter, one floor, twenty waves of undelivered mail. It runs in a desktop browser from a single file: `dist/index.html`.
 
 ## Play
