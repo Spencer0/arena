@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 #cap{position:absolute;left:2.2em;bottom:1.6em;max-width:20em;font-size:.9em}#cap div{background:#140f24d8;padding:.2em .6em;margin-top:.25em;border-left:.3em solid var(--red)}
 /* screens */
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:in .16s both;padding:2.5em 3em 4.2em}@keyframes in{from{opacity:0}}
-.dim{background:#120d20c4}.dim2{background:linear-gradient(#120d2000,#120d20d0 70%)}
+.dim{background:#120d20c4}.night{background:#120d20ee;color:var(--paper)}.dim2{background:linear-gradient(#120d2000,#120d20d0 70%)}
 .ft{position:absolute;left:0;right:0;bottom:1.1em;display:flex;gap:1.6em;justify-content:center;font-weight:600;flex-wrap:wrap}.ft button,.ft span{display:inline-flex;gap:.5em;align-items:center}.ft button[disabled]{opacity:.4}
 .f{outline:0;transition:transform .09s}.f.on{transform:translateY(-.12em)}
 .btn{display:inline-flex;align-items:center;gap:.6em;background:var(--paper);color:var(--ink);font-weight:700;font-size:1.15em;padding:.55em 1.2em;border-radius:.12em;box-shadow:0 .24em 0 #0006}.btn.on{background:var(--gold);box-shadow:0 .34em 0 #0007,0 0 0 .18em #fff8}.btn.off{opacity:.5}
@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 textarea{width:100%;height:7em;font:.8em monospace;border:.12em solid #24183366;background:#fff;color:#241a33;padding:.5em;user-select:text;-webkit-user-select:text}
 .logo{font-family:'Alfa Slab One',serif;font-size:min(13vw,8.6em);line-height:.86;text-align:center;color:var(--paper);text-shadow:0 .05em 0 var(--red),0 .1em 0 #14102299;transform:rotate(-2.5deg)}
 .load{width:16em;height:.5em;background:#fff2;margin-top:2em}.load b{display:block;height:100%;background:var(--gold);transform-origin:0 50%;transform:scaleX(0)}
-.story{max-width:30em;font-size:1.5em;text-align:center;line-height:1.5}.story p{opacity:0;animation:in 1.2s both;margin:.55em 0}
+.story{max-width:30em;font-size:1.5em;text-align:center;line-height:1.5}.story p{animation:in 1.2s both;margin:.55em 0}
 .ph{color:var(--ink2);font-weight:600}
 body.rm *{animation-duration:.01s!important;transition:none!important}body.rm #ban.on,body.rm #bcard.on,body.rm .dc{animation-duration:2.2s!important;animation-timing-function:step-end!important}
 @media(max-aspect-ratio:1/1){.cards{gap:.6em}.card{width:31vw;min-height:15em;padding:.8em}.card h2{font-size:1.2em}#hubbar{flex-wrap:wrap}.tk{width:30vw}}
