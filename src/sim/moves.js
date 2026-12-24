@@ -12,7 +12,7 @@ const winds = w => w.en.filter(e => e.alive && !e.hidden && e.tok && e.spawnT <=
 
 export const MOVES = {
   // ───── attack
-  postmark: { n: 'Postmark', t: 'atk', verb: 'mark', d: 'Slam a mark on everyone in front. Your next move or finisher cancels it for big damage.', cd: 330, su: 7, re: 12, an: 'slam', range: 4, starter: 1,
+  postmark: { n: 'Postmark', t: 'atk', verb: 'mark', d: 'Slam a mark on everyone in front. Your next move or finisher cashes it in for big damage.', cd: 330, su: 7, re: 12, an: 'slam', range: 4, starter: 1,
     use(w, p, m, a) { w.emit('fx', { id: 'postmark', x: p.x + S(a) * 1.4, z: p.z + Cc(a) * 1.4, r: 2.6, a }); all(w, { sh: 'c', x: p.x + S(a) * 1.4, z: p.z + Cc(a) * 1.4, r: m.mods.poster ? 3.8 : 2.6 }, e => { w.hit(e, { dmg: 12, h: 1, id: 'postmark', src: 'move', ...push(p, e, .08) }); w.apply(e, 'stamp'); if (m.mods.double) w.apply(e, 'stamp'); }); w.shake(.25); },
     mods: { poster: { n: 'Poster size', d: 'Marks half again as far.' }, double: { n: 'In duplicate', d: 'Applies two stamps.' } } },
   papercut: { n: 'Paper Cut', t: 'atk', verb: 'pierce', d: 'Dash straight through your foes, cutting each. A kill brings it straight back.', cd: 300, su: 4, re: 9, an: 'dashcut', range: 8, starter: 1,
@@ -45,7 +45,7 @@ export const MOVES = {
   planes: { n: 'Paper Planes', t: 'atk', verb: 'swarm', d: 'Five planes seek their own targets. Fly them through fire or ink on the way.', cd: 360, su: 5, re: 10, an: 'cast', range: 12, starter: 1,
     use(w, p, m, a) { const n = m.mods.squadron ? 8 : 5; for (let i = 0; i < n; i++) w.shot({ x: p.x, z: p.z, a: a + (i - (n - 1) / 2) * .42, v: .2, acc: .003, vmax: .34, dmg: 7.5, hom: .11, life: 95, src: 'move', id: 'planes', skin: 'plane', pierce: m.mods.barb ? 2 : 0 }); },
     mods: { squadron: { n: 'Squadron', d: 'Eight planes.' }, barb: { n: 'Creased nose', d: 'Each plane strikes two foes.' } } },
-  frank: { n: 'Franking Beam', t: 'atk', verb: 'pop', d: 'A long, heavy line of light. Slow to fire, and it cancels every stamp it crosses.', cd: 450, su: 17, re: 16, an: 'thrust', range: 13,
+  frank: { n: 'Franking Beam', t: 'atk', verb: 'pop', d: 'A long, heavy line of light. Slow to fire, and it cashes in every stamp it crosses.', cd: 450, su: 17, re: 16, an: 'thrust', range: 13,
     use(w, p, m, a) { const L = 13, W = m.mods.broad ? 2.8 : 1.6; w.emit('beam', { x: p.x, z: p.z, a, len: L, w: W }); w.shake(.45); all(w, line(p, a, L, W), e => w.hit(e, { dmg: 34, h: 2, src: 'move', id: 'frank', ...push(p, e, .16), el: m.mods.static ? 'bolt' : null })); },
     mods: { broad: { n: 'Broadsheet', d: 'Nearly twice as wide.' }, static: { n: 'Live copy', d: 'The beam carries static.' } } },
   pillar: { n: 'Pillar Box', t: 'atk', verb: 'drop', d: 'Drop an iron post box from the sky. It stays, blocks shots, and stops charges dead.', cd: 540, su: 6, re: 9, an: 'point', range: 9,
@@ -139,3 +139,6 @@ export const MOVES = {
     mods: { loft: { n: 'Whole loft', d: 'Releases two.' }, homing: { n: 'Homing instinct', d: 'Each stamp refreshes your moves more.' } } },
 };
 export const MOVE_IDS = Object.keys(MOVES);
+// Attack moves are the big swings: rarer than a strike and worth several. `heft` multiplies everything the move itself hits for.
+const HEFT = { hook: 4, sealwax: 3.2, airmail: 2.8, planes: 2.8, telegram: 2.8, twine: 2.8, postmark: 2.6, papercut: 2.4, frank: 2.4, pillar: 2.6, parcel: 2.3, inkwell: 2.4, match: 2.3, express: 1.9, shredder: 1.8, chainletter: 1.8 };
+for (const k in HEFT) { MOVES[k].heft = HEFT[k]; MOVES[k].cd = Math.round(MOVES[k].cd * 1.4 / 10) * 10; }

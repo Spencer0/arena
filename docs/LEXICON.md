@@ -3,7 +3,7 @@
 Every term from the brief, with where to find it in the game. Deliberate cuts are marked **Cut** with the reason. `tools/lexicon.mjs` checks that none is missing.
 
 ## 1. Design
-- **core loop**, **run loop**, **meta loop**: fight, choose, fight (`main.js` `nextWave`/`offer`); 20 waves (`sim/run.js`); postage, shop, next run (`sim/meta.js`).
+- **core loop**, **run loop**, **meta loop**: fight, choose, fight (`main.js` `nextWave`/`offer`); 20 waves (`sim/run.js`); parcels, postage for weapon ranks and benefits, next run (`sim/meta.js`).
 - **second-to-second gameplay**, **commitment**, **tension and release**: wind-up, active and recovery on every swing; long openings after big attacks.
 - **game pillars**, **scope discipline**, **kill your darlings**, **vertical slice quality**: `docs/DECISIONS.md`.
 - **player fantasy**, **hook**, **high concept**, **USP**: an unsent letter fights the dead-letter office's undelivered mail, with four moves that change one another.
@@ -74,7 +74,7 @@ Every term from the brief, with where to find it in the game. Deliberate cuts ar
 - **weapon mastery**: wins per weapon are counted on Ferrule's wall.
 - **sidegrade**, **viability**, **tier list**: balance table in `docs/REPORT.md`.
 - **aspect**, **transformation**: weapon-only upgrades that change how the weapon works.
-- **unlock condition**, **aspirational item**: reach a wave to see it, then buy it.
+- **unlock condition**, **aspirational item**: beat a boss and it may drop a weapon; beat a wave and a parcel may hold a move (`sim/meta.js` `openBox`).
 - **feel test**: rehearsal room.
 
 ## 6. Monsters (`src/sim/monsters.js`)

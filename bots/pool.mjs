@@ -2,7 +2,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 import { Run, TUNE } from '../src/sim/run.js'; import { Bot } from './bot.js'; import { MOVE_IDS } from '../src/sim/moves.js'; import { Rng } from '../src/sim/math.js';
 export function play(j) {
-  const o = { seed: j.seed, weapon: j.weapon, heat: j.heat || 0, perks: j.perks || {}, dmgIn: j.dmgIn, moves: j.moves, startMove: j.startMove, hidden: j.hidden };
+  const o = { seed: j.seed, weapon: j.weapon, heat: j.heat || 0, perks: j.perks || {}, ranks: j.ranks, dmgIn: j.dmgIn, moves: j.moves, startMove: j.startMove, hidden: j.hidden };
   const run = new Run(o); const picks = []; const offered = []; const mk = run.makeOffer.bind(run); run.makeOffer = r => { const x = mk(r); for (const q of x) offered.push(q.id); return x; };
   const bot = new Bot(j.bot, j.seed, { scheme: j.scheme, ...(j.over || {}) }); let bossT = [], t0 = 0;
   if (j.loadout) { const sw = run.startWave.bind(run); let first = 1; run.startWave = () => { const w = sw(); if (first) { first = 0; j.loadout.forEach((m, i) => w.p.give(m, i)); } return w; }; }

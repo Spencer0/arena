@@ -7,10 +7,10 @@ const S = Math.sin, C = Math.cos;
 const P = {
   // ── stamps
   triplicate: { n: 'In Triplicate', d: 'Foes can hold two more stamps.', r: 1, tags: ['stamp'], need: ['stamp'] },
-  registered_mail: { n: 'Paid in Full', d: 'Cancelling a stamp brings moves back almost twice as fast.', r: 2, tags: ['stamp'], need: ['stamp'] },
-  chain_cancel: { n: 'Circular', d: 'Cancelling a stamp stamps everyone nearby.', r: 2, tags: ['stamp'], need: ['stamp'] },
+  registered_mail: { n: 'Paid in Full', d: 'Cashing a stamp brings moves back almost twice as fast.', r: 2, tags: ['stamp'], need: ['stamp'] },
+  chain_cancel: { n: 'Circular', d: 'Cashing a stamp stamps everyone nearby.', r: 2, tags: ['stamp'], need: ['stamp'] },
   forward_mail: { n: 'Please Forward', d: 'When a stamped foe dies its stamps jump to another.', r: 1, tags: ['stamp'], need: ['stamp'] },
-  postal_inspector: { n: 'Postal Inspector', d: 'Cancelled stamps hit half again as hard.', r: 1, tags: ['stamp'], need: ['stamp'] },
+  postal_inspector: { n: 'Postal Inspector', d: 'Cashed stamps hit half again as hard.', r: 1, tags: ['stamp'], need: ['stamp'] },
   notary: { n: 'Notary', d: 'Your finishers stamp whoever they hit.', r: 2, tags: ['stamp', 'fin'], on: { fin: (w, p, e, o) => { if (!o.pop) w.after(1, () => e.alive && w.apply(e, 'stamp')); } } },
   // ── fire
   kindling: { n: 'Dry Kindling', d: 'Burning hurts far more.', r: 1, tags: ['fire'], need: ['fire'] },
