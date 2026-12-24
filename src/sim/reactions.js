@@ -2,7 +2,7 @@
 export const REACT = {
   reply: { n: 'By Return of Post', d: 'An attack move straight after a defence move hits a third harder.' },
   forward: { n: 'Forwarded', d: 'Any move straight after a utility move comes back a quarter sooner.' },
-  cancelled: { n: 'Cancelled', d: 'A move or finisher on a stamped foe pops the stamps: damage, and moves come back sooner.' },
+  cancelled: { n: 'Stamps cashed', d: 'A move or finisher on a stamped foe cashes its stamps in: bonus damage, and your moves come back sooner.' },
   shatter: { n: 'Shatter', d: 'A heavy blow on a waxed foe breaks the shell into flying shards.' },
   blackfire: { n: 'Blackfire', d: 'Fire on ink explodes.' },
   smoke: { n: 'Smokescreen', d: 'Ink on fire chokes it: smoke interrupts and slows everything near.' },
