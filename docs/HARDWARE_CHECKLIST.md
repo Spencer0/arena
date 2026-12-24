@@ -3,7 +3,7 @@
 None of this could be tested where the game was built: there was no controller, screen or graphics card. It takes about 15 minutes with a GameCube pad and adapter.
 
 **Controller**
-1. Plug the adapter in, set it to PC mode if it has a switch, open the game and press A. The setup screen should appear by itself. If not, use *Set up a GameCube controller* on the title screen.
+1. Set the adapter to PC mode (Mayflash: the switch on the back), plug it in, open the game and press A. A Mayflash needs no setup. For any other adapter the setup screen should appear by itself; if not, use *Set up a GameCube controller* on the title screen.
 2. Finish the setup. Then check that prompts show A, B, X, Y, Z, L, R and Start.
 3. Let go of everything for ten seconds. The Carrier should not drift. If it does: Options, Controls, *Re-centre the sticks*, then raise the dead zone.
 4. Walk in a slow circle along the stick's gate. Speed should not dip between notches.
