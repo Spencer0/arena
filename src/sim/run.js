@@ -90,7 +90,7 @@ export class Run {
     this.offer = r.shuffle(out); return this.offer;
   }
   // pick an interrupted run back up at the offer that followed its last finished wave
-  restore() { this.w = new World(this.seed, { weapon: this.weapon, keep: this.keep }); this.p = this.w.p; this.picked = this.o.save.picked || []; const s = this.o.save; if (s.pending) { this.big = s.big; this.state = 'offer'; this.makeOffer(); } else this.state = 'ready'; }
+  restore() { this.w = new World(this.seed, { weapon: this.weapon, keep: this.keep }); this.p = this.w.p; this.picked = this.o.save.picked || []; const s = this.o.save; if (s.pending) { this.big = s.big; this.state = 'offer'; const ok = o => o && (o.kind === 'heal' || (o.kind === 'move' ? MOVES[o.id] : UPS[o.id])); if (Array.isArray(s.offer) && s.offer.length && s.offer.every(ok)) { this.offer = s.offer; if (this.held) this.held = this.offer.find(o => o.id === this.held.id) || this.held; } else this.makeOffer(); } else this.state = 'ready'; }
   synNames(p, tg) { const l = []; if (!tg) return l; if (tg.includes('fin')) l.push(WPN[this.weapon].n); for (const m of p.moves) if (m && MTAG[m.id].some(t => tg.includes(t))) l.push(MOVES[m.id].n); for (const id in p.up) if (l.length < 3 && UPS[id].tags.some(t => tg.includes(t))) l.push(UPS[id].n); return l.slice(0, 3); }
   reroll() { if (this.rerolls <= 0) return false; this.rerolls--; this.makeOffer(true); return true; }
   banish(i) { if (this.banishes <= 0 || !this.offer[i] || this.offer[i].kind === 'heal') return false; this.banishes--; this.banned.push(this.offer[i].id); const o = this.offer; const keep = o.filter((_, k) => k !== i); this.makeOffer(true); const f = this.offer.find(x => !keep.some(k => k.id === x.id)); this.offer = keep; if (f) this.offer.splice(i, 0, f); return true; }
@@ -103,6 +103,6 @@ export class Run {
     this.picked.push(o.id); this.keep = p.save(); this.offered = null; this.state = 'ready'; return true;
   }
   skip() { this.earned += 4; this.state = 'ready'; }
-  save() { return { v: 1, pending: this.state === 'offer', big: this.big, picked: this.picked || [], seed: this.seed, weapon: this.weapon, heat: this.heat, wave: this.wave, keep: this.keep, rerolls: this.rerolls, banishes: this.banishes, banned: this.banned, held: this.held, pity: this.pity, earned: this.earned, total: this.total, bosses: this.bosses, types: this.types, time: this.time, log: this.log }; }
+  save() { return { v: 1, pending: this.state === 'offer', offer: this.state === 'offer' ? this.offer : null, big: this.big, picked: this.picked || [], seed: this.seed, weapon: this.weapon, heat: this.heat, wave: this.wave, keep: this.keep, rerolls: this.rerolls, banishes: this.banishes, banned: this.banned, held: this.held, pity: this.pity, earned: this.earned, total: this.total, bosses: this.bosses, types: this.types, time: this.time, log: this.log }; }
 }
 function* thiefAI(e, w) { e.lookAt = 0; for (;;) { const a = Math.atan2(e.x - w.p.x, e.z - w.p.z); const edge = Math.hypot(e.x, e.z) > R - 2.2; const g = edge ? Math.atan2(-e.x, -e.z) + (e.uid & 1 ? 1 : -1) : a + Math.sin(w.t * .03) * .7; e.face = g; e.mvx = Math.sin(g) * .085; e.mvz = Math.cos(g) * .085; if (e.an !== 'walk') w.pose(e, 'walk', 1e9); yield 6; } }
