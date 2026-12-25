@@ -140,5 +140,5 @@ export const MOVES = {
 };
 export const MOVE_IDS = Object.keys(MOVES);
 // Attack moves are the big swings: rarer than a strike and worth several. `heft` multiplies everything the move itself hits for.
-const HEFT = { hook: 4, sealwax: 3.2, airmail: 2.8, planes: 2.8, telegram: 2.8, twine: 2.8, postmark: 2.6, papercut: 2.4, frank: 2.4, pillar: 2.6, parcel: 2.3, inkwell: 2.4, match: 2.3, express: 1.9, shredder: 1.8, chainletter: 1.8 };
-for (const k in HEFT) { MOVES[k].heft = HEFT[k]; MOVES[k].cd = Math.round(MOVES[k].cd * 1.4 / 10) * 10; }
+const HEFT = { hook: 3.2, sealwax: 3.2, airmail: 2.8, planes: 2.8, telegram: 2.8, twine: 2.8, postmark: 2.6, papercut: 1.8, frank: 2.4, pillar: 2.6, parcel: 2.3, inkwell: 2.4, match: 2.3, express: 1.9, shredder: 1.8, chainletter: 1.8 };
+for (const k in HEFT) { MOVES[k].heft = HEFT[k]; if (k !== 'papercut' && k !== 'hook') MOVES[k].cd = Math.round(MOVES[k].cd * 1.4 / 10) * 10; } // the two that carry you across the floor keep their old pace
