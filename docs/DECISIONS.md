@@ -26,7 +26,7 @@
 - **Dropped weapons can be used on the spot.** Upgrades made for the old weapon become sharpening on the new one, so swapping never wastes picks.
 - **Sharpening** is a plain card: +15% weapon damage, up to five.
 - **Postage buys two things:** weapon ranks and benefit points. The shop shelves are gone and upstairs has four doors and three small links.
-- **Attack moves are heavier and rarer:** about 2 to 4 times the damage, 40% longer cooldown. Mail Hook gained most. Playtest feedback was that mashing strikes beat using moves; measured, one attack move did 7 to 29% of a run's damage, now 12 to 31%.
+- **Attack moves are heavier and rarer:** about 2 to 3 times the damage, 40% longer cooldown. Paper Cut and Mail Hook keep their short cooldowns because they are movement, and move hits do not pause the game: the first version did both and felt sluggish. Mail Hook gained most. Playtest feedback was that mashing strikes beat using moves; measured, one attack move did 7 to 29% of a run's damage, now 12 to 31%.
 - **Mail thieves** also turn up in about a third of ordinary waves.
 - Balance targets are not re-measured against these rules yet. Fun first, then a balance pass, at the player's request.
 
